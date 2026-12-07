@@ -5,7 +5,10 @@ import de.luckytunes.config.LuckyTunesConfig;
 import de.luckytunes.media.WindowsMediaBridge;
 import de.luckytunes.spotify.SpotifyService;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -24,8 +27,10 @@ public class SettingsScreen extends Screen {
 
 	private final Screen parent;
 	private final List<FlatButton> buttons = new ArrayList<>();
-	private EditBox clientIdBox;
-	private EditBox portBox;
+	private ClippedEditBox clientIdBox;
+	private ClippedEditBox portBox;
+	private ScrollBar scrollBar;
+	private int viewTop, viewBottom;
 	private FlatButton hudBtn, dashBtn, copyBtn, saveLoginBtn, saveBtn, logoutBtn, backBtn, toggleBtn;
 	private InputArea scrollArea;
 	private T.Msg info;
@@ -48,36 +53,39 @@ public class SettingsScreen extends Screen {
 		LuckyTunesConfig cfg = LuckyTunesConfig.get();
 		buttons.clear();
 
-		clientIdBox = new EditBox(font, 0, 0, 200, 18, Component.translatable("luckytunes.settings.client_id"));
+		// Erstellen …
+		clientIdBox = new ClippedEditBox(font, 200, 18, Component.translatable("luckytunes.settings.client_id"));
 		clientIdBox.setMaxLength(64);
 		clientIdBox.setHint(Component.translatable("luckytunes.settings.client_id.hint").withColor(Theme.TEXT_MUTED));
 		clientIdBox.setValue(cfg.clientId);
-		addRenderableWidget(clientIdBox);
-
-		portBox = new EditBox(font, 0, 0, 60, 18, Component.translatable("luckytunes.settings.port"));
+		portBox = new ClippedEditBox(font, 60, 18, Component.translatable("luckytunes.settings.port"));
 		portBox.setMaxLength(5);
 		portBox.setValue(String.valueOf(cfg.redirectPort));
-		addRenderableWidget(portBox);
 
+		// … und in der Reihenfolge hinzufügen, in der sie von oben nach unten im Bild stehen:
+		// das ist die Tab-Reihenfolge, und der erste Fokus (bei Tastatur-Bedienung) ist kein Textfeld.
 		hudBtn = add(new FlatButton(T.tr("settings.hud.button"), FlatButton.Style.PRIMARY,
 				() -> minecraft.gui.setScreen(new HudEditorScreen(this))));
+		// Ganze Zeile "Windows-Medienmodus verwenden" ist klickbar (Schalter wird vom Screen gezeichnet)
+		toggleBtn = add(new FlatButton(T.tr("settings.windows.toggle"), FlatButton.Style.HITBOX, this::toggleWindowsMode));
+		logoutBtn = add(new FlatButton(T.tr("menu.logout"), FlatButton.Style.SECONDARY, () -> {
+			SpotifyService.get().logout();
+			setInfo(new T.Msg("settings.advanced.logged_out"), Theme.TEXT_DIM);
+		}));
 		dashBtn = add(new FlatButton(T.tr("settings.advanced.open_dashboard"), FlatButton.Style.SECONDARY,
 				() -> Platform.openUri(URI.create(DASHBOARD))));
 		copyBtn = add(new FlatButton(T.tr("settings.advanced.copy"), FlatButton.Style.SECONDARY, () -> {
 			minecraft.keyboardHandler.setClipboard(currentRedirectUri());
 			setInfo(new T.Msg("settings.advanced.copied"), Theme.ACCENT);
 		}));
+		addRenderableWidget(clientIdBox);
+		addRenderableWidget(portBox);
 		saveLoginBtn = add(new FlatButton(T.tr("settings.advanced.save_login"), FlatButton.Style.PRIMARY, this::saveAndLogin));
 		saveBtn = add(new FlatButton(T.tr("settings.advanced.save"), FlatButton.Style.SECONDARY, () -> {
 			if (save()) setInfo(new T.Msg("settings.advanced.saved"), Theme.ACCENT);
 		}));
-		logoutBtn = add(new FlatButton(T.tr("menu.logout"), FlatButton.Style.SECONDARY, () -> {
-			SpotifyService.get().logout();
-			setInfo(new T.Msg("settings.advanced.logged_out"), Theme.TEXT_DIM);
-		}));
 		backBtn = add(new FlatButton(T.tr("settings.back"), FlatButton.Style.GHOST, this::onClose));
-		// Ganze Zeile "Windows-Medienmodus verwenden" ist klickbar (Schalter wird vom Screen gezeichnet)
-		toggleBtn = add(new FlatButton(T.tr("settings.windows.toggle"), FlatButton.Style.HITBOX, this::toggleWindowsMode));
+		scrollBar = addRenderableWidget(new ScrollBar("settings", 20, 20, () -> scroll, v -> scroll = v));
 		// Mausrad im Panel (zuletzt hinzugefügt → Buttons und Textfelder haben Vorrang)
 		scrollArea = addRenderableWidget(new InputArea("settings", new InputArea.Handler() {
 			@Override
@@ -167,6 +175,8 @@ public class SettingsScreen extends Screen {
 
 		int left = x + 16, textW = w - 32;
 		int top = y + 4, bottom = y + h - 26;
+		viewTop = top;
+		viewBottom = bottom;
 		g.enableScissor(x, top, x + w, bottom);
 		int cy = y + 14 - (int) scroll;
 
@@ -252,17 +262,13 @@ public class SettingsScreen extends Screen {
 		// Footer
 		g.fill(x + 8, bottom, x + w - 8, bottom + 1, Theme.PANEL_HOVER);
 		show(backBtn, left - 6, bottom + 5, 80, 16);
-		if (maxScroll > 0) {
-			int trackH = bottom - top;
-			int barH = Math.max(16, trackH * trackH / (contentHeight + 10));
-			int barY = top + (int) ((trackH - barH) * (scroll / maxScroll));
-			Draw.roundedRect(g, x + w - 6, barY, 2, barH, 1, 0x66FFFFFF);
-		}
+		scrollBar.update(x + w - 3, top, bottom - top, contentHeight + 10, bottom - top);
 
-		clientIdBox.visible = clientIdBox.getY() > top && clientIdBox.getY() + 18 < bottom;
-		portBox.visible = portBox.getY() > top && portBox.getY() + 18 < bottom;
+		// Elemente im scrollbaren Bereich nur im Sichtfenster zeichnen/anklicken, aber per Tab erreichbar lassen
+		clientIdBox.clip(top, bottom);
+		portBox.clip(top, bottom);
 		for (FlatButton b : buttons) {
-			if (b != backBtn && b.visible && (b.getY() < top || b.getY() + b.getHeight() > bottom)) b.visible = false;
+			if (b != backBtn) b.clip(top, bottom);
 		}
 	}
 
@@ -284,6 +290,22 @@ public class SettingsScreen extends Screen {
 		if (super.mouseScrolled(mx, my, sx, sy)) return true;
 		scrollBy(sy); // z. B. über einem Textfeld
 		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		// Pfeile, Bild auf/ab, Pos1/Ende scrollen – außer ein Textfeld hat den Fokus
+		if (!(getFocused() instanceof EditBox e && e.isFocused()) && scrollBar.handleKey(event, true)) return true;
+		return super.keyPressed(event);
+	}
+
+	/** Mit Tab (oder Klick) fokussierte Elemente ins Bild scrollen. */
+	@Override
+	public void setFocused(GuiEventListener listener) {
+		super.setFocused(listener);
+		if (listener instanceof AbstractWidget w && listener != backBtn && listener != scrollBar && listener != scrollArea) {
+			scrollBar.ensureVisible(w.getY(), w.getBottom(), viewTop, viewBottom);
+		}
 	}
 
 	@Override

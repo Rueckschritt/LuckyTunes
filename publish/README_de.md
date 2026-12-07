@@ -77,6 +77,12 @@ Fabric Loader für deine Minecraft-Version installieren, die passende LuckyTunes
 - Optionale Taste „HUD-Editor öffnen“ (standardmäßig nicht belegt)
 - Im Menü: **HUD anpassen**, **Einstellungen**, Leertaste = Play/Pause
 - HUD-Editor: Elemente ziehen, Mausrad = Größe, Pfeiltasten = 1 Pixel, Shift = ohne Einrasten
+- Scrollen (Einstellungen, HUD-Panel, Playlists, Titel, Suchergebnisse, Lyrics): Mausrad, die
+  Scrollleiste (Griff ziehen oder ober-/unterhalb klicken = eine Seite), Pfeiltasten, Bild auf/ab,
+  Pos1/Ende – die Tasten gehen, solange kein Textfeld den Fokus hat. Im Musik-Menü scrollen sie die
+  Playlists, wenn die Maus darüber ist, sonst die Hauptliste. Im HUD-Editor scrollen Bild auf/ab und
+  Pos1/Ende das Panel, die Pfeiltasten nur mit der Maus über dem Panel.
+- Tab springt durch alle Knöpfe und Felder; das gewählte Element wird ins Bild gescrollt.
 
 ## Der PowerShell-Helfer (Windows-Medienmodus) – was er macht
 

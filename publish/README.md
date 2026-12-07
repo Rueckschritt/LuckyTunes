@@ -82,6 +82,12 @@ Install Fabric Loader for your Minecraft version and put the matching LuckyTunes
 - Optional key "Open HUD editor" (unbound by default)
 - In the menu: **Customize HUD**, **Settings**, space bar = play/pause
 - HUD editor: drag elements, mouse wheel = size, arrow keys = 1-pixel steps, Shift = no snapping
+- Scrolling (settings, HUD panel, playlists, tracks, search results, lyrics): mouse wheel, the
+  scrollbar (drag the handle or click above/below it for one page), arrow keys, Page Up/Down,
+  Home/End – keys work whenever no text field is focused. In the music menu the keys scroll the
+  playlists while the mouse is over them, otherwise the main list. In the HUD editor, Page Up/Down
+  and Home/End scroll the panel; the arrow keys scroll it only while the mouse is over the panel.
+- Tab moves through all buttons and fields; the selected one is scrolled into view.
 
 ## The PowerShell helper (Windows media mode) – what it does
 

@@ -13,7 +13,6 @@ import de.luckytunes.lyrics.LyricsService;
 import de.luckytunes.spotify.PlaybackState;
 import de.luckytunes.spotify.SpotifyService;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -50,7 +49,9 @@ public class HudEditorScreen extends Screen {
 	private double grabDx, grabDy;
 	private boolean snapX, snapY;
 	private int colorProp;
-	private EditBox hexBox;
+	private ClippedEditBox hexBox;
+	private ScrollBar panelBar;
+	private int lastMouseX, lastMouseY;
 	private boolean updatingHex;
 	private Slider activeSlider;
 
@@ -166,11 +167,12 @@ public class HudEditorScreen extends Screen {
 		buttons.add(addRenderableWidget(new FlatButton(T.tr("hud.done"), FlatButton.Style.PRIMARY, this::saveAndClose)));
 		buttons.add(addRenderableWidget(new FlatButton(T.tr("menu.cancel"), FlatButton.Style.SECONDARY, this::cancel)));
 
-		hexBox = new EditBox(font, 0, 0, 70, 14, Component.translatable("luckytunes.hud.hex"));
+		hexBox = new ClippedEditBox(font, 70, 14, Component.translatable("luckytunes.hud.hex"));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::onHexTyped);
 		addRenderableWidget(hexBox);
 		syncHexBox();
+		panelBar = addRenderableWidget(new ScrollBar("hud.panel", 20, 20, () -> panelScroll, v -> panelScroll = v));
 
 		// Reihenfolge = Vorrang bei Klicks: Buttons, Hex-Feld, Panel, zuletzt die ganze Vorschau-Fläche
 		panelArea = addRenderableWidget(new InputArea("hud.panel", new InputArea.Handler() {
@@ -261,6 +263,8 @@ public class HudEditorScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		// Kein Blur: man soll das Spiel dahinter sehen
+		lastMouseX = mouseX;
+		lastMouseY = mouseY;
 		g.fill(0, 0, width, height, 0x55000000);
 		drawGrid(g);
 		previewArea.at(0, 0, width, height);
@@ -356,6 +360,7 @@ public class HudEditorScreen extends Screen {
 		sliders.clear();
 		hexBox.visible = false;
 		panelArea.visible = false;
+		panelBar.hide();
 		if (selected == null) return;
 
 		Element e = selected;
@@ -456,8 +461,9 @@ public class HudEditorScreen extends Screen {
 		}
 		cy += ((PALETTE.length + perRow - 1) / perRow) * (sw + gap) + 4;
 		g.text(font, T.tr("hud.hex") + ":", x + 10, cy + 3, Theme.TEXT_DIM, false);
-		// Das Hex-Feld ist ein normales Widget (nicht geclippt) → nur zeigen, wenn es ganz sichtbar ist
-		hexBox.visible = cy >= y + 2 && cy + 14 <= y + panelH - 2;
+		// Hex-Feld: nur im Sichtfenster des Panels gezeichnet, per Tab aber immer erreichbar
+		hexBox.visible = true;
+		hexBox.clip(y + 2, y + panelH - 2);
 		hexBox.setPosition(x + 36, cy);
 		cy += 20;
 
@@ -472,12 +478,7 @@ public class HudEditorScreen extends Screen {
 		cy += 22;
 		g.disableScissor();
 		panelContentH = cy - (y - (int) panelScroll);
-		if (maxScroll > 0) {
-			int trackH = panelH - 16;
-			int barH = Math.max(12, trackH * panelH / fullH);
-			int barY = y + 8 + (int) ((trackH - barH) * (panelScroll / maxScroll));
-			Draw.roundedRect(g, x + w - 4, barY, 2, barH, 1, 0x66FFFFFF);
-		}
+		panelBar.update(x + w - 1, y + 6, panelH - 12, fullH, panelH);
 	}
 
 	private int toggleRow(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, String label, boolean value, Runnable toggle) {
@@ -597,6 +598,12 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		// Panel scrollen: Bild auf/ab, Pos1/Ende immer; Pfeil hoch/runter nur mit der Maus über dem Panel
+		// (sonst verschieben die Pfeiltasten wie bisher das gewählte Element um 1 Pixel)
+		if (selected != null && !hexBox.isFocused()) {
+			boolean overPanel = Draw.inside(lastMouseX, lastMouseY, panelX, panelY, PANEL_W, panelH);
+			if (panelBar.handleKey(event, overPanel)) return true;
+		}
 		// Feinjustierung mit Pfeiltasten (1 Pixel)
 		if (selected != null && !hexBox.isFocused()) {
 			int dx = 0, dy = 0;
@@ -617,6 +624,15 @@ public class HudEditorScreen extends Screen {
 			}
 		}
 		return super.keyPressed(event);
+	}
+
+	/** Hex-Feld per Tab fokussiert → ins Bild scrollen. */
+	@Override
+	public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener listener) {
+		super.setFocused(listener);
+		if (listener == hexBox && panelBar != null) {
+			panelBar.ensureVisible(hexBox.getY(), hexBox.getBottom(), panelY + 2, panelY + panelH - 2);
+		}
 	}
 
 	@Override

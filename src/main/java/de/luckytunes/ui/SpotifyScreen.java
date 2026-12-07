@@ -50,6 +50,10 @@ public class SpotifyScreen extends Screen {
 	private final List<InputArea> areas = new ArrayList<>();
 	private InputArea sideArea, mainArea, seekArea, volumeArea;
 	private int seekX, seekW;
+	// Sichtbare Scrollleisten (Vanilla-Widgets)
+	private ScrollBar sideBar, listBar, lyricsBar;
+	private int lastMouseX, lastMouseY;
+	private int listViewTop, listViewBottom;
 	private EditBox searchBox;
 
 	private View view = View.LIKED;
@@ -121,6 +125,17 @@ public class SpotifyScreen extends Screen {
 		searchBox.setResponder(s -> searchTypedAt = System.currentTimeMillis());
 		searchBox.visible = false;
 		addRenderableWidget(searchBox);
+
+		// Scrollleisten vor den Bereichen, damit sie bei Klicks Vorrang haben
+		sideBar = addRenderableWidget(new ScrollBar("menu.playlists", SIDE_ROW_H, SIDE_ROW_H * 2,
+				() -> sideScroll, v -> sideScroll = v));
+		listBar = addRenderableWidget(new ScrollBar("menu.tracks", ROW_H, ROW_H * 2,
+				() -> mainScroll, v -> mainScroll = v));
+		lyricsBar = addRenderableWidget(new ScrollBar("menu.lyrics", 13, 26, () -> lyricsScroll, v -> {
+			lyricsScroll = v;
+			lyricsManualScroll = true; // Auto-Mitlaufen kurz pausieren
+			lyricsManualAt = System.currentTimeMillis();
+		}));
 
 		// Bereiche zuletzt: Buttons und Suchfeld darüber haben bei Klicks Vorrang
 		areas.clear();
@@ -355,7 +370,12 @@ public class SpotifyScreen extends Screen {
 
 		for (FlatButton b : buttons) b.visible = false;
 		for (InputArea a : areas) a.visible = false;
+		sideBar.hide();
+		listBar.hide();
+		lyricsBar.hide();
 		searchBox.visible = false;
+		lastMouseX = mouseX;
+		lastMouseY = mouseY;
 
 		Draw.roundedRect(g, x, y, w, h, 12, Theme.BACKGROUND);
 		renderHeader(g, svc, status, x, y, w);
@@ -495,6 +515,7 @@ public class SpotifyScreen extends Screen {
 			lyricsScroll = lyricsScroll < 0 ? target : lyricsScroll + (target - lyricsScroll) * 0.15;
 		}
 		lyricsScroll = Math.max(0, Math.min(maxScroll, Math.max(0, lyricsScroll)));
+		lyricsBar.update(x + w - 1, listTop, viewH, contentH, viewH);
 		g.enableScissor(x, listTop, x + w, listBottom);
 		int y = listTop + 4 - (int) lyricsScroll;
 		boolean canSeek = p.source() == PlaybackState.Source.SPOTIFY_API && l.synced();
@@ -558,6 +579,7 @@ public class SpotifyScreen extends Screen {
 		} else {
 			int maxScroll = Math.max(0, pls.size() * SIDE_ROW_H - (bottom - 4 - listTop));
 			sideScroll = Math.max(0, Math.min(maxScroll, sideScroll));
+			sideBar.update(x + w - 1, listTop, bottom - 4 - listTop, pls.size() * SIDE_ROW_H, bottom - 4 - listTop);
 			int ry = listTop - (int) sideScroll;
 			for (PlaylistItem p : pls) {
 				if (ry + SIDE_ROW_H >= listTop && ry <= bottom) {
@@ -645,6 +667,9 @@ public class SpotifyScreen extends Screen {
 		int contentH = list.size() * ROW_H + footer;
 		int maxScroll = Math.max(0, contentH - (listBottom - listTop));
 		mainScroll = Math.max(0, Math.min(maxScroll, mainScroll));
+		listBar.update(x + w - 1, listTop, listBottom - listTop, contentH, listBottom - listTop);
+		listViewTop = listTop;
+		listViewBottom = listBottom;
 		// Automatisch nachladen, wenn fast unten
 		if (nextOffset >= 0 && !loading && mainScroll >= maxScroll - ROW_H * 3 && maxScroll > 0) loadMore();
 
@@ -672,19 +697,12 @@ public class SpotifyScreen extends Screen {
 			ry += ROW_H;
 		}
 		if (nextOffset >= 0) {
-			if (ry + 20 >= listTop && ry <= listBottom) {
-				moreBtn.label = loading ? T.tr("menu.loading") : T.tr("menu.more");
-				show(moreBtn, x + w / 2 - 50, ry + 4, 100, 16);
-			}
+			// Immer da (für Tab), aber nur im Sichtfenster der Liste gezeichnet/anklickbar
+			moreBtn.label = loading ? T.tr("menu.loading") : T.tr("menu.more");
+			show(moreBtn, x + w / 2 - 50, ry + 4, 100, 16);
+			moreBtn.clip(listTop, listBottom);
 		}
 		g.disableScissor();
-		// Scrollbalken
-		if (maxScroll > 0) {
-			int trackH = listBottom - listTop;
-			int barH = Math.max(16, trackH * trackH / contentH);
-			int barY = listTop + (int) ((trackH - barH) * (mainScroll / maxScroll));
-			Draw.roundedRect(g, x + w - 4, barY, 2, barH, 1, 0x66FFFFFF);
-		}
 	}
 
 	private void renderPlayer(GuiGraphicsExtractor g, SpotifyService svc, int mx, int my, int x, int y, int w, int h) {
@@ -893,7 +911,22 @@ public class SpotifyScreen extends Screen {
 			SpotifyService.get().togglePlay();
 			return true;
 		}
+		// Pfeile, Bild auf/ab, Pos1/Ende: Bereich unter der Maus (Seitenleiste), sonst die Hauptliste
+		if (!typing && !(getFocused() instanceof EditBox e && e.isFocused())) {
+			boolean overSide = lastMouseX < mainX() && lastMouseY >= bodyTop() && lastMouseY < bodyBottom();
+			ScrollBar bar = overSide ? sideBar : view == View.LYRICS ? lyricsBar : listBar;
+			if (bar.handleKey(event, true)) return true;
+		}
 		return super.keyPressed(event);
+	}
+
+	/** Mit Tab fokussierter "Mehr laden"-Button → ins Bild scrollen. */
+	@Override
+	public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener listener) {
+		super.setFocused(listener);
+		if (listener == moreBtn && listBar != null) {
+			listBar.ensureVisible(moreBtn.getY(), moreBtn.getBottom(), listViewTop, listViewBottom);
+		}
 	}
 
 	@Override

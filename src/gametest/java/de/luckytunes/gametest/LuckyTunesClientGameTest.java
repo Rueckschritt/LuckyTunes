@@ -2,7 +2,9 @@ package de.luckytunes.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.luckytunes.config.LuckyTunesConfig;
+import de.luckytunes.ui.ClippedEditBox;
 import de.luckytunes.ui.FlatButton;
+import de.luckytunes.ui.ScrollBar;
 import de.luckytunes.ui.HudEditorScreen;
 import de.luckytunes.ui.SettingsScreen;
 import de.luckytunes.ui.SpotifyScreen;
@@ -46,6 +48,13 @@ public class LuckyTunesClientGameTest implements FabricClientGameTest {
 			setScale(ctx, scale);
 			clickTests(ctx);
 		}
+		// --- Scrollen (Tasten, Scrollleiste, Tab) – auch im kleinen Fenster
+		ctx.getInput().resizeWindow(854, 480);
+		setScale(ctx, 4);
+		scrollTests(ctx);
+		ctx.getInput().resizeWindow(1280, 720);
+		setScale(ctx, 3);
+		scrollTests(ctx);
 		ctx.runOnClient(mc -> LuckyTunesConfig.get().debugInput = false);
 
 		// --- Hauptmenü: alle Bildschirme in allen Größen
@@ -162,6 +171,155 @@ public class LuckyTunesClientGameTest implements FabricClientGameTest {
 		clickButton(ctx, "luckytunes.menu.settings");
 		ctx.waitFor(mc -> mc.gui.screen() instanceof SettingsScreen, 40);
 		ctx.setScreen(() -> null);
+		ctx.waitTicks(2);
+	}
+
+	/** Scrollen in Einstellungen und HUD-Editor-Panel per Tastatur, Scrollleiste, Mausrad und Tab. */
+	private static void scrollTests(ClientGameTestContext ctx) {
+		// Einstellungen (inkl. Einrichtung Erweiterter Modus)
+		ctx.setScreen(() -> new SettingsScreen(new TitleScreen()));
+		ctx.waitTicks(5);
+		String bar = "settings";
+		check(ctx.computeOnClient(mc -> scrollBar(mc, bar).visible), "settings scrollbar not visible");
+		double max = ctx.computeOnClient(mc -> scrollBar(mc, bar).max());
+		key(ctx, InputConstants.KEY_END);
+		expect(ctx, bar, max, "End");
+		key(ctx, InputConstants.KEY_HOME);
+		expect(ctx, bar, 0, "Home");
+		key(ctx, InputConstants.KEY_DOWN);
+		expect(ctx, bar, Math.min(max, 20), "Arrow down");
+		key(ctx, InputConstants.KEY_UP);
+		expect(ctx, bar, 0, "Arrow up");
+		key(ctx, InputConstants.KEY_PAGEDOWN);
+		check(value(ctx, bar) > 20, "Page down did not scroll a page");
+		key(ctx, InputConstants.KEY_PAGEUP);
+		expect(ctx, bar, 0, "Page up");
+		// Mausrad
+		ctx.getInput().setCursorPos(guiToWindow(ctx, 100), guiToWindow(ctx, 100));
+		ctx.getInput().scroll(-1);
+		ctx.waitTicks(2);
+		check(value(ctx, bar) > 0, "Mouse wheel did not scroll");
+		key(ctx, InputConstants.KEY_HOME);
+		// Scrollleiste: Klick unterhalb des Griffs = eine Seite, Griff ziehen bis ganz unten
+		clickBarTrack(ctx, bar);
+		check(value(ctx, bar) > 20, "Click on track below thumb did not page");
+		key(ctx, InputConstants.KEY_HOME);
+		dragThumb(ctx, bar);
+		check(value(ctx, bar) > max * 0.9, "Dragging the thumb did not scroll to the end (" + value(ctx, bar) + "/" + max + ")");
+		key(ctx, InputConstants.KEY_HOME);
+		// Kein Textfeld darf beim Öffnen den Fokus haben (sonst gingen die Tasten ins Textfeld)
+		check(!ctx.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof ClippedEditBox), "a text field has the initial focus");
+		// Tab bis zum Client-ID-Feld weit unten → muss ins Bild scrollen
+		tabUntil(ctx, mc -> mc.gui.screen().getFocused() instanceof ClippedEditBox, "Client ID field");
+		check(ctx.computeOnClient(mc -> focusedInView(mc, bar, 0)), "Tab-focused text field was not scrolled into view");
+		// Textfeld hat den Fokus → Pos1/Bild ab gehören dem Textfeld, nicht dem Scrollen
+		double before = value(ctx, bar);
+		key(ctx, InputConstants.KEY_HOME);
+		key(ctx, InputConstants.KEY_PAGEDOWN);
+		expect(ctx, bar, before, "Keys while typing");
+		// Weiter mit Tab (rundum) zum "HUD anpassen"-Button oben → zurück nach oben scrollen
+		String hudLabel = ctx.computeOnClient(mc -> I18n.get("luckytunes.settings.hud.button"));
+		tabUntil(ctx, mc -> mc.gui.screen().getFocused() instanceof FlatButton b && b.label.equals(hudLabel), "HUD button");
+		check(ctx.computeOnClient(mc -> focusedInView(mc, bar, 0)), "Tab-focused button was not scrolled into view");
+		check(value(ctx, bar) < before, "Tab back to the top did not scroll up");
+		ctx.takeScreenshot("luckytunes-scroll-settings-" + ctx.computeOnClient(mc -> mc.getWindow().getWidth() + "-" + mc.getWindow().getGuiScale()));
+
+		// HUD-Editor-Panel (scrollt nur, wenn das Fenster zu klein ist)
+		ctx.setScreen(() -> new HudEditorScreen(new TitleScreen()));
+		ctx.waitTicks(5);
+		String panel = "hud.panel";
+		if (ctx.computeOnClient(mc -> scrollBar(mc, panel).visible)) {
+			double pmax = ctx.computeOnClient(mc -> scrollBar(mc, panel).max());
+			key(ctx, InputConstants.KEY_PAGEDOWN);
+			check(value(ctx, panel) > 0, "HUD panel: page down did not scroll");
+			key(ctx, InputConstants.KEY_END);
+			expect(ctx, panel, pmax, "HUD panel End");
+			key(ctx, InputConstants.KEY_HOME);
+			expect(ctx, panel, 0, "HUD panel Home");
+			dragThumb(ctx, panel);
+			check(value(ctx, panel) > pmax * 0.9, "HUD panel: dragging the thumb did not scroll");
+			key(ctx, InputConstants.KEY_HOME);
+			// Tab bis zum Hex-Feld (unten im Panel) → ins Bild scrollen
+			tabUntil(ctx, mc -> mc.gui.screen().getFocused() instanceof ClippedEditBox, "hex field");
+			check(ctx.computeOnClient(mc -> focusedInView(mc, panel, 6)), "Hex field was not scrolled into view");
+			ctx.takeScreenshot("luckytunes-scroll-hudpanel-" + ctx.computeOnClient(mc -> mc.getWindow().getWidth() + "-" + mc.getWindow().getGuiScale()));
+		}
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(2);
+	}
+
+	private static void tabUntil(ClientGameTestContext ctx, java.util.function.Predicate<Minecraft> done, String what) {
+		for (int i = 0; i < 16; i++) {
+			if (ctx.computeOnClient(done::test)) return;
+			key(ctx, InputConstants.KEY_TAB);
+		}
+		if (!ctx.computeOnClient(done::test)) throw new AssertionError("Tab did not reach the " + what);
+	}
+
+	private static ScrollBar scrollBar(Minecraft mc, String name) {
+		for (var c : mc.gui.screen().children()) {
+			if (c instanceof ScrollBar b && b.name.equals(name)) return b;
+		}
+		throw new AssertionError("Scrollbar '" + name + "' not found");
+	}
+
+	private static double value(ClientGameTestContext ctx, String bar) {
+		return ctx.computeOnClient(mc -> scrollBar(mc, bar).value());
+	}
+
+	private static void expect(ClientGameTestContext ctx, String bar, double expected, String what) {
+		double v = value(ctx, bar);
+		if (Math.abs(v - expected) > 0.5) throw new AssertionError(what + ": scroll is " + v + ", expected " + expected);
+	}
+
+	private static void check(boolean ok, String message) {
+		if (!ok) throw new AssertionError(message);
+	}
+
+	private static void key(ClientGameTestContext ctx, int key) {
+		ctx.getInput().pressKey(key);
+		ctx.waitTicks(2); // ein Frame zum Neu-Layouten
+	}
+
+	private static double guiToWindow(ClientGameTestContext ctx, double gui) {
+		return ctx.computeOnClient(mc -> gui * mc.getWindow().getGuiScale());
+	}
+
+	/** Liegt das fokussierte Widget im Sichtfenster der Leiste (± Rand)? */
+	private static boolean focusedInView(Minecraft mc, String bar, int margin) {
+		ScrollBar b = scrollBar(mc, bar);
+		if (!(mc.gui.screen().getFocused() instanceof net.minecraft.client.gui.components.AbstractWidget w)) return false;
+		return w.getY() >= b.getY() - margin && w.getBottom() <= b.getBottom() + margin;
+	}
+
+	private static void clickBarTrack(ClientGameTestContext ctx, String bar) {
+		double[] p = ctx.computeOnClient(mc -> {
+			ScrollBar b = scrollBar(mc, bar);
+			double sc = mc.getWindow().getGuiScale();
+			return new double[]{(b.getX() + b.getWidth() / 2.0) * sc, (b.getBottom() - 3) * sc};
+		});
+		ctx.getInput().setCursorPos(p[0], p[1]);
+		ctx.waitTick();
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(2);
+	}
+
+	/** Griff (steht oben, Wert 0) packen und bis ans untere Ende ziehen. */
+	private static void dragThumb(ClientGameTestContext ctx, String bar) {
+		double[] p = ctx.computeOnClient(mc -> {
+			ScrollBar b = scrollBar(mc, bar);
+			double sc = mc.getWindow().getGuiScale();
+			return new double[]{(b.getX() + b.getWidth() / 2.0) * sc, (b.getY() + 3) * sc, (b.getBottom() + 20) * sc};
+		});
+		ctx.getInput().setCursorPos(p[0], p[1]);
+		ctx.waitTick();
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTick();
+		for (int i = 1; i <= 8; i++) {
+			ctx.getInput().setCursorPos(p[0], p[1] + (p[2] - p[1]) * i / 8);
+			ctx.waitTick();
+		}
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(2);
 	}
 

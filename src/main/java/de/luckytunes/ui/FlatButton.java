@@ -27,6 +27,7 @@ public class FlatButton extends Button {
 	/** Optional: Scrollen über dem Button an diesen Bereich weitergeben (z. B. "Mehr laden" in der Liste). */
 	public InputArea scrollParent;
 	private String shownLabel;
+	private int clipTop = Integer.MIN_VALUE, clipBottom = Integer.MAX_VALUE;
 
 	public FlatButton(String label, Style style, Runnable action) {
 		super(0, 0, 0, 0, Component.literal(label), b -> {
@@ -46,6 +47,21 @@ public class FlatButton extends Button {
 		return this;
 	}
 
+	/**
+	 * Button liegt in einem scrollbaren Bereich: nur im Sichtfenster (Bildschirm-Y) zeichnen und
+	 * anklickbar, bleibt aber sichtbar für die Tab-Navigation (wird dann ins Bild gescrollt).
+	 */
+	public FlatButton clip(int top, int bottom) {
+		clipTop = top;
+		clipBottom = bottom;
+		return this;
+	}
+
+	@Override
+	public boolean isMouseOver(double mx, double my) {
+		return my >= clipTop && my < clipBottom && super.isMouseOver(mx, my);
+	}
+
 	@Override
 	public void onPress(InputWithModifiers input) {
 		InputDebug.pressed(this);
@@ -58,7 +74,22 @@ public class FlatButton extends Button {
 			shownLabel = label;
 			setMessage(Component.literal(label));
 		}
-		if (style == Style.HITBOX) return;
+		if (isHovered && (mouseY < clipTop || mouseY >= clipBottom)) isHovered = false;
+		boolean clipped = clipTop != Integer.MIN_VALUE;
+		if (clipped) {
+			if (getBottom() <= clipTop || getY() >= clipBottom) return; // ganz außerhalb
+			g.enableScissor(getX() - 2, clipTop, getRight() + 2, clipBottom);
+		}
+		draw(g);
+		if (clipped) g.disableScissor();
+	}
+
+	private void draw(GuiGraphicsExtractor g) {
+		if (style == Style.HITBOX) {
+			// unsichtbar; nur der Tastatur-Fokus (Tab) wird angezeigt
+			if (isFocused()) g.outline(getX(), getY(), getWidth(), getHeight(), 0x88FFFFFF);
+			return;
+		}
 		Font font = Minecraft.getInstance().font;
 		boolean hover = active && isHovered();
 		int bg;

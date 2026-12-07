@@ -61,6 +61,14 @@ public final class InputDebug {
 		}
 	}
 
+	/** Klick auf eine Scrollleiste (Griff ziehen oder seitenweise blättern). */
+	public static void scrollBar(ScrollBar b, MouseButtonEvent event) {
+		if (enabled()) {
+			LuckyTunesClient.LOG.info("[debugInput]   -> scrollbar '{}' at {} value={}/{}", b.name, xy(event.x(), event.y()),
+					Math.round(b.value()), Math.round(b.max()));
+		}
+	}
+
 	private static void log(String phase, Screen s, MouseButtonEvent event, String extra) {
 		Minecraft mc = Minecraft.getInstance();
 		var win = mc.getWindow();
@@ -76,6 +84,7 @@ public final class InputDebug {
 	private static String describe(GuiEventListener l) {
 		if (l == null) return "nothing";
 		if (l instanceof FlatButton b) return "button '" + b.label + "' [" + b.getX() + "," + b.getY() + " " + b.getWidth() + "x" + b.getHeight() + "]";
+		if (l instanceof ScrollBar sb) return "scrollbar '" + sb.name + "' [" + sb.getX() + "," + sb.getY() + " " + sb.getWidth() + "x" + sb.getHeight() + "]";
 		if (l instanceof InputArea a) return "area '" + a.name + "' [" + a.getX() + "," + a.getY() + " " + a.getWidth() + "x" + a.getHeight() + "]";
 		if (l instanceof EditBox e) return "text field [" + e.getX() + "," + e.getY() + "]"; // Inhalt bewusst nicht loggen
 		return l.getClass().getSimpleName();
