@@ -1,14 +1,14 @@
 # Gradle
 .gradle/
-build/
+/build/
 out/
 classes/
 
 # Development client (contains config/luckytunes-token.json, logs, worlds)
-run/
+/run/
 
 # LuckyTunes config with tokens / client id (never commit)
-config/
+/config/
 luckytunes.json
 luckytunes-token.json
 *.token.json
