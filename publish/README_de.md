@@ -124,6 +124,13 @@ unter *User Management* eintragen.
 
 **macOS / Linux?** Erweiterten Modus nutzen; der Windows-Medienmodus geht nur unter Windows.
 
+**Knöpfe reagieren nicht / etwas stimmt mit Klicks nicht?** Minecraft schließen, im Instanz-Ordner
+`config/luckytunes.json` öffnen, `"debugInput": true` setzen und neu starten. Dann wird jeder Klick
+in einem LuckyTunes-Menü ins Log geschrieben (`logs/latest.log`, Zeilen mit `[debugInput]`):
+Mausposition, GUI-Skalierung, Fenstergröße und welches Element getroffen wurde. Diese Zeilen bitte
+einem Fehlerbericht anhängen. Es werden keine Tokens oder persönlichen Daten geloggt. Danach wieder
+auf `false` stellen.
+
 ## Selbst bauen
 
 ```

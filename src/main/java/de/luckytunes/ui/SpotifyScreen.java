@@ -44,6 +44,12 @@ public class SpotifyScreen extends Screen {
 
 	private final List<FlatButton> buttons = new ArrayList<>();
 	private FlatButton setupBtn, loginBtn, cancelBtn, logoutBtn, settingsBtn, hudBtn, playAllBtn, moreBtn;
+	// Unsichtbare Vanilla-Buttons über selbst gezeichneten Elementen (Seitenleiste, Player-Knöpfe)
+	private FlatButton navLikedBtn, navSearchBtn, navLyricsBtn, prevBtn, playBtn, nextBtn;
+	// Vanilla-Widgets für Listen und Regler
+	private final List<InputArea> areas = new ArrayList<>();
+	private InputArea sideArea, mainArea, seekArea, volumeArea;
+	private int seekX, seekW;
 	private EditBox searchBox;
 
 	private View view = View.LIKED;
@@ -101,6 +107,12 @@ public class SpotifyScreen extends Screen {
 				() -> minecraft.gui.setScreen(new HudEditorScreen(this))));
 		playAllBtn = add(new FlatButton(T.tr("menu.play_all"), FlatButton.Style.PRIMARY, this::playAll));
 		moreBtn = add(new FlatButton(T.tr("menu.more"), FlatButton.Style.SECONDARY, this::loadMore));
+		navLikedBtn = add(new FlatButton(T.tr("menu.nav.liked"), FlatButton.Style.HITBOX, this::openLiked));
+		navSearchBtn = add(new FlatButton(T.tr("menu.nav.search"), FlatButton.Style.HITBOX, this::openSearch));
+		navLyricsBtn = add(new FlatButton(T.tr("menu.nav.lyrics"), FlatButton.Style.HITBOX, this::openLyrics));
+		prevBtn = add(new FlatButton(T.tr("player.previous"), FlatButton.Style.HITBOX, svc::previous));
+		playBtn = add(new FlatButton(T.tr("player.play_pause"), FlatButton.Style.HITBOX, svc::togglePlay));
+		nextBtn = add(new FlatButton(T.tr("player.next"), FlatButton.Style.HITBOX, svc::next));
 
 		searchBox = new EditBox(font, 0, 0, 200, 16, Component.translatable("luckytunes.menu.nav.search"));
 		searchBox.setMaxLength(100);
@@ -109,6 +121,57 @@ public class SpotifyScreen extends Screen {
 		searchBox.setResponder(s -> searchTypedAt = System.currentTimeMillis());
 		searchBox.visible = false;
 		addRenderableWidget(searchBox);
+
+		// Bereiche zuletzt: Buttons und Suchfeld darüber haben bei Klicks Vorrang
+		areas.clear();
+		seekArea = area(new InputArea("menu.seek", (mx, my, e) -> clickSeek(mx)));
+		volumeArea = area(new InputArea("menu.volume", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				draggingVolume = true;
+				updateVolumeDrag(mx, false);
+				return true;
+			}
+
+			@Override
+			public void drag(double mx, double my, MouseButtonEvent event) {
+				updateVolumeDrag(mx, false);
+			}
+
+			@Override
+			public void release(double mx, double my) {
+				updateVolumeDrag(mx, true);
+				draggingVolume = false;
+				dragVolume = -1;
+			}
+		}));
+		sideArea = area(new InputArea("menu.sidebar", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				return clickSidebar(my);
+			}
+
+			@Override
+			public boolean scroll(double mx, double my, double amount) {
+				sideScroll -= amount * SIDE_ROW_H * 2;
+				return true;
+			}
+		}));
+		mainArea = area(new InputArea("menu.list", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				return clickMain(mx, my);
+			}
+
+			@Override
+			public boolean scroll(double mx, double my, double amount) {
+				scrollMain(amount);
+				return true;
+			}
+		}));
+		moreBtn.scrollParent = mainArea;
+		playAllBtn.scrollParent = mainArea;
+		navLikedBtn.scrollParent = navSearchBtn.scrollParent = navLyricsBtn.scrollParent = sideArea;
 
 		svc.setMenuOpen(true);
 		if (svc.isLoggedIn()) {
@@ -119,7 +182,12 @@ public class SpotifyScreen extends Screen {
 
 	private FlatButton add(FlatButton b) {
 		buttons.add(b);
-		return b;
+		return addRenderableWidget(b); // echtes Widget: Minecraft verteilt die Klicks
+	}
+
+	private InputArea area(InputArea a) {
+		areas.add(a);
+		return addRenderableWidget(a);
 	}
 
 	@Override
@@ -277,12 +345,6 @@ public class SpotifyScreen extends Screen {
 
 	// ------------------------------------------------------------------ Zeichnen
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(g, mouseX, mouseY, delta); // Hintergrund (unten) + EditBox
-		for (FlatButton b : buttons) b.render(g, font, mouseX, mouseY);
-	}
-
 	/** Das ganze Panel wird als "Hintergrund" gezeichnet, damit Vanilla-Widgets darüber liegen. */
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
@@ -292,6 +354,7 @@ public class SpotifyScreen extends Screen {
 		int x = px(), y = py(), w = pw(), h = ph();
 
 		for (FlatButton b : buttons) b.visible = false;
+		for (InputArea a : areas) a.visible = false;
 		searchBox.visible = false;
 
 		Draw.roundedRect(g, x, y, w, h, 12, Theme.BACKGROUND);
@@ -474,11 +537,12 @@ public class SpotifyScreen extends Screen {
 	private void renderSidebar(GuiGraphicsExtractor g, int mx, int my) {
 		int x = px() + 8, top = bodyTop(), w = sideW(), bottom = bodyBottom();
 		Draw.roundedRect(g, x, top, w, bottom - top, 8, Theme.PANEL);
+		sideArea.at(x, top, w, bottom - top);
 
 		int y = top + 6;
-		y = navItem(g, "♥  " + T.tr("menu.nav.liked"), view == View.LIKED, x, y, w, mx, my);
-		y = navItem(g, "⌕  " + T.tr("menu.nav.search"), view == View.SEARCH, x, y, w, mx, my);
-		y = navItem(g, "♫  " + T.tr("menu.nav.lyrics"), view == View.LYRICS, x, y, w, mx, my);
+		y = navItem(g, navLikedBtn, "♥  " + T.tr("menu.nav.liked"), view == View.LIKED, x, y, w, mx, my);
+		y = navItem(g, navSearchBtn, "⌕  " + T.tr("menu.nav.search"), view == View.SEARCH, x, y, w, mx, my);
+		y = navItem(g, navLyricsBtn, "♫  " + T.tr("menu.nav.lyrics"), view == View.LYRICS, x, y, w, mx, my);
 		y += 4;
 		g.text(font, T.tr("menu.nav.playlists"), x + 8, y, Theme.TEXT_MUTED, false);
 		y += 12;
@@ -513,7 +577,8 @@ public class SpotifyScreen extends Screen {
 		g.disableScissor();
 	}
 
-	private int navItem(GuiGraphicsExtractor g, String label, boolean active, int x, int y, int w, int mx, int my) {
+	private int navItem(GuiGraphicsExtractor g, FlatButton hitbox, String label, boolean active, int x, int y, int w, int mx, int my) {
+		show(hitbox, x + 4, y, w - 8, SIDE_ROW_H);
 		boolean hover = Draw.inside(mx, my, x + 4, y, w - 8, SIDE_ROW_H);
 		if (active || hover) {
 			Draw.roundedRect(g, x + 4, y, w - 8, SIDE_ROW_H, 4, active ? Theme.ELEVATED : 0xFF202020);
@@ -526,6 +591,7 @@ public class SpotifyScreen extends Screen {
 	private void renderMain(GuiGraphicsExtractor g, SpotifyService svc, int mx, int my) {
 		int x = mainX(), top = bodyTop(), w = mainW(), bottom = bodyBottom();
 		Draw.roundedRect(g, x, top, w, bottom - top, 8, Theme.PANEL);
+		mainArea.at(x, top, w, bottom - top);
 		if (view == View.LYRICS) {
 			renderLyricsView(g, svc, mx, my, x, top, w, bottom);
 			return;
@@ -648,6 +714,11 @@ public class SpotifyScreen extends Screen {
 		int cx = x + w / 2;
 		int cy = y + 17;
 		boolean canControl = p != null || svc.isLoggedIn();
+		if (canControl) {
+			show(prevBtn, cx - 41, cy - 11, 22, 22);
+			show(playBtn, cx - 12, cy - 12, 24, 24);
+			show(nextBtn, cx + 19, cy - 11, 22, 22);
+		}
 		controlButton(g, mx, my, cx - 30, cy, 9, canControl, 0);
 		controlButton(g, mx, my, cx, cy, 12, canControl, 1);
 		controlButton(g, mx, my, cx + 30, cy, 9, canControl, 2);
@@ -661,6 +732,11 @@ public class SpotifyScreen extends Screen {
 
 		// Fortschritt
 		boolean seekHover = api && Draw.inside(mx, my, bx, by - 3, barW, 10);
+		if (api && p.durationMs() > 0) {
+			seekX = bx;
+			seekW = barW;
+			seekArea.at(bx, by - 3, barW, 10);
+		}
 		Draw.roundedRect(g, bx, by, barW, 4, 2, Theme.TRACK_BG);
 		if (p != null && p.durationMs() > 0) {
 			int fill = Math.max(4, (int) (barW * p.progressFraction()));
@@ -679,6 +755,7 @@ public class SpotifyScreen extends Screen {
 		int vw = 70;
 		int vx = x + w - 12 - vw, vy = y + h / 2 - 2;
 		if (api && p.supportsVolume() && p.volumePercent() >= 0) {
+			volumeArea.at(vx - 2, vy - 4, vw + 4, 12);
 			int vol = draggingVolume && dragVolume >= 0 ? dragVolume : p.volumePercent();
 			Draw.speakerIcon(g, vx - 18, vy - 3, Theme.TEXT_DIM, vol);
 			boolean vHover = Draw.inside(mx, my, vx - 2, vy - 4, vw + 4, 12) || draggingVolume;
@@ -713,103 +790,71 @@ public class SpotifyScreen extends Screen {
 
 	// ------------------------------------------------------------------ Eingabe
 
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mx = event.x(), my = event.y();
-		if (event.button() != 0) return super.mouseClicked(event, doubleClick);
-		for (FlatButton b : buttons) {
-			if (b.click(mx, my)) return true;
+	/** Klick auf den Fortschrittsbalken → an diese Stelle springen (nur Erweiterter Modus). */
+	private boolean clickSeek(double mx) {
+		PlaybackState p = SpotifyService.get().playback();
+		if (p == null || p.source() != PlaybackState.Source.SPOTIFY_API || p.durationMs() <= 0 || seekW <= 0) return false;
+		SpotifyService.get().seek((long) (Math.max(0, Math.min(1, (mx - seekX) / seekW)) * p.durationMs()));
+		return true;
+	}
+
+	/** Klick in die Seitenleiste unterhalb der Einträge → Playlist an dieser Zeile öffnen. */
+	private boolean clickSidebar(double my) {
+		int top = bodyTop(), bottom = bodyBottom();
+		int ny = top + 6 + 3 * (SIDE_ROW_H + 2) + 4 + 12;
+		List<PlaylistItem> pls = cachedPlaylists;
+		if (pls != null && my >= ny && my < bottom - 4) {
+			int idx = (int) ((my - ny + sideScroll) / SIDE_ROW_H);
+			if (idx >= 0 && idx < pls.size()) openPlaylist(pls.get(idx));
 		}
+		return true;
+	}
+
+	/** Klick in die Hauptliste → Titel abspielen bzw. im Songtext zu dieser Zeile springen. */
+	private boolean clickMain(double mx, double my) {
 		SpotifyService svc = SpotifyService.get();
-
-		// Player-Leiste
-		int x = px() + 8, y = py() + ph() - PLAYER_H - 6, w = pw() - 16, h = PLAYER_H;
-		int cx = x + w / 2, cy = y + 17;
 		PlaybackState p = svc.playback();
-		boolean canControl = p != null || svc.isLoggedIn();
-		if (canControl) {
-			if (Draw.inside(mx, my, cx - 12, cy - 12, 24, 24)) { svc.togglePlay(); return true; }
-			if (Draw.inside(mx, my, cx - 41, cy - 11, 22, 22)) { svc.previous(); return true; }
-			if (Draw.inside(mx, my, cx + 19, cy - 11, 22, 22)) { svc.next(); return true; }
-		}
-		boolean api = p != null && p.source() == PlaybackState.Source.SPOTIFY_API;
-		int barW = Math.min(260, w / 3 + 40);
-		int bx = cx - barW / 2, by = y + h - 13;
-		if (api && p.durationMs() > 0 && Draw.inside(mx, my, bx, by - 3, barW, 10)) {
-			svc.seek((long) ((mx - bx) / barW * p.durationMs()));
-			return true;
-		}
-		int vw = 70, vx = x + w - 12 - vw, vy = y + h / 2 - 2;
-		if (api && p.supportsVolume() && Draw.inside(mx, my, vx - 2, vy - 4, vw + 4, 12)) {
-			draggingVolume = true;
-			updateVolumeDrag(mx, false);
-			return true;
-		}
-
-		if (svc.isLoggedIn() && svc.status() != Status.LOGGING_IN) {
-			// Seitenleiste
-			int sx = px() + 8, sw = sideW(), top = bodyTop(), bottom = bodyBottom();
-			if (Draw.inside(mx, my, sx, top, sw, bottom - top)) {
-				int ny = top + 6;
-				if (Draw.inside(mx, my, sx + 4, ny, sw - 8, SIDE_ROW_H)) { openLiked(); return true; }
-				ny += SIDE_ROW_H + 2;
-				if (Draw.inside(mx, my, sx + 4, ny, sw - 8, SIDE_ROW_H)) { openSearch(); return true; }
-				ny += SIDE_ROW_H + 2;
-				if (Draw.inside(mx, my, sx + 4, ny, sw - 8, SIDE_ROW_H)) { openLyrics(); return true; }
-				ny += SIDE_ROW_H + 2 + 4 + 12;
-				List<PlaylistItem> pls = cachedPlaylists;
-				if (pls != null && my >= ny && my < bottom - 4) {
-					int idx = (int) ((my - ny + sideScroll) / SIDE_ROW_H);
-					if (idx >= 0 && idx < pls.size()) { openPlaylist(pls.get(idx)); return true; }
-				}
-				return true;
-			}
-			// Songtext: Klick auf Zeile → dorthin springen
-			if (view == View.LYRICS) {
-				Lyrics l = LyricsService.get().lyrics();
-				int lx = mainX(), lw = mainW(), lt = top + 26;
-				if (l != null && l.synced() && p != null && p.source() == PlaybackState.Source.SPOTIFY_API
-						&& Draw.inside(mx, my, lx + 4, lt, lw - 8, bottom - 6 - lt)) {
-					int i = (int) ((my - lt - 4 + 2 + lyricsScroll) / 13);
-					if (i >= 0 && i < l.lines().size()) {
-						svc.seek(l.lines().get(i).timeMs());
-						lyricsManualScroll = false;
-						return true;
-					}
-				}
-				return super.mouseClicked(event, doubleClick);
-			}
-			// Titelliste
-			int lx = mainX(), lw = mainW(), listTop = top + 34, listBottom = bottom - 4;
-			if (Draw.inside(mx, my, lx + 4, listTop, lw - 8, listBottom - listTop) && !tracksUnavailable) {
-				int idx = (int) ((my - listTop + mainScroll) / ROW_H);
-				if (idx >= 0 && idx < tracks.size()) {
-					playIndex(idx);
+		int top = bodyTop(), bottom = bodyBottom();
+		if (view == View.LYRICS) {
+			Lyrics l = LyricsService.get().lyrics();
+			int lx = mainX(), lw = mainW(), lt = top + 26;
+			if (l != null && l.synced() && p != null && p.source() == PlaybackState.Source.SPOTIFY_API
+					&& Draw.inside(mx, my, lx + 4, lt, lw - 8, bottom - 6 - lt)) {
+				int i = (int) ((my - lt - 4 + 2 + lyricsScroll) / 13);
+				if (i >= 0 && i < l.lines().size()) {
+					svc.seek(l.lines().get(i).timeMs());
+					lyricsManualScroll = false;
 					return true;
 				}
 			}
+			return false;
 		}
-		return super.mouseClicked(event, doubleClick);
+		int lx = mainX(), lw = mainW(), listTop = top + 34, listBottom = bottom - 4;
+		if (Draw.inside(mx, my, lx + 4, listTop, lw - 8, listBottom - listTop) && !tracksUnavailable) {
+			int idx = (int) ((my - listTop + mainScroll) / ROW_H);
+			if (idx >= 0 && idx < tracks.size()) {
+				playIndex(idx);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void scrollMain(double amount) {
+		if (view == View.LYRICS) {
+			lyricsScroll = Math.max(0, lyricsScroll - amount * 26);
+			lyricsManualScroll = true;
+			lyricsManualAt = System.currentTimeMillis();
+		} else {
+			mainScroll -= amount * ROW_H * 2;
+		}
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (draggingVolume) {
-			updateVolumeDrag(event.x(), false);
-			return true;
-		}
-		return super.mouseDragged(event, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		if (draggingVolume) {
-			updateVolumeDrag(event.x(), true);
-			draggingVolume = false;
-			dragVolume = -1;
-			return true;
-		}
-		return super.mouseReleased(event);
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		boolean handled = super.mouseClicked(event, doubleClick);
+		InputDebug.result(this, event, handled);
+		return handled;
 	}
 
 	private void updateVolumeDrag(double mx, boolean finalValue) {
@@ -825,12 +870,10 @@ public class SpotifyScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+		if (super.mouseScrolled(mx, my, sx, sy)) return true; // Seitenleiste / Liste (Widgets)
+		// Sonst wie bisher nach Spalte (z. B. über dem Suchfeld oder der Player-Leiste)
 		if (mx < mainX()) sideScroll -= sy * SIDE_ROW_H * 2;
-		else if (view == View.LYRICS) {
-			lyricsScroll = Math.max(0, lyricsScroll - sy * 26);
-			lyricsManualScroll = true;
-			lyricsManualAt = System.currentTimeMillis();
-		} else mainScroll -= sy * ROW_H * 2;
+		else scrollMain(sy);
 		return true;
 	}
 

@@ -130,6 +130,12 @@ your Spotify app to match.
 
 **macOS / Linux?** Use Advanced Mode; Windows media mode is Windows-only.
 
+**Buttons don't react / something is off with clicks?** Close Minecraft, open
+`config/luckytunes.json` in your instance folder, set `"debugInput": true` and start again.
+Every click in a LuckyTunes menu is then written to the log (`logs/latest.log`, lines with
+`[debugInput]`): mouse position, GUI scale, window size and which element was hit. Please attach
+these lines to a bug report. No tokens or personal data are logged. Set it back to `false` afterwards.
+
 ## Building from source
 
 ```

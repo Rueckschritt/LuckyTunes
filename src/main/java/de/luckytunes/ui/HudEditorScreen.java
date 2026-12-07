@@ -60,6 +60,8 @@ public class HudEditorScreen extends Screen {
 	private double panelScroll;
 	private final List<Hit> hits = new ArrayList<>();
 	private final List<Slider> sliders = new ArrayList<>();
+	// Vanilla-Widgets, über die Minecraft Klicks/Ziehen/Mausrad zustellt
+	private InputArea panelArea, previewArea;
 
 	public HudEditorScreen(Screen parent) {
 		super(Component.translatable("luckytunes.hud.title"));
@@ -161,14 +163,60 @@ public class HudEditorScreen extends Screen {
 		else selected = elements.get(selected instanceof SongElement ? 0 : 1);
 
 		buttons.clear();
-		buttons.add(new FlatButton(T.tr("hud.done"), FlatButton.Style.PRIMARY, this::saveAndClose));
-		buttons.add(new FlatButton(T.tr("menu.cancel"), FlatButton.Style.SECONDARY, this::cancel));
+		buttons.add(addRenderableWidget(new FlatButton(T.tr("hud.done"), FlatButton.Style.PRIMARY, this::saveAndClose)));
+		buttons.add(addRenderableWidget(new FlatButton(T.tr("menu.cancel"), FlatButton.Style.SECONDARY, this::cancel)));
 
 		hexBox = new EditBox(font, 0, 0, 70, 14, Component.translatable("luckytunes.hud.hex"));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::onHexTyped);
 		addRenderableWidget(hexBox);
 		syncHexBox();
+
+		// Reihenfolge = Vorrang bei Klicks: Buttons, Hex-Feld, Panel, zuletzt die ganze Vorschau-Fläche
+		panelArea = addRenderableWidget(new InputArea("hud.panel", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				return clickPanel(mx, my);
+			}
+
+			@Override
+			public void drag(double mx, double my, MouseButtonEvent event) {
+				if (activeSlider != null) activeSlider.drag(mx);
+			}
+
+			@Override
+			public void release(double mx, double my) {
+				activeSlider = null;
+			}
+
+			@Override
+			public boolean scroll(double mx, double my, double amount) {
+				panelScroll -= amount * 20;
+				return true;
+			}
+		}));
+		previewArea = addRenderableWidget(new InputArea("hud.preview", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				return grabElement(mx, my);
+			}
+
+			@Override
+			public void drag(double mx, double my, MouseButtonEvent event) {
+				dragElement(mx, my, event.hasShiftDown());
+			}
+
+			@Override
+			public void release(double mx, double my) {
+				dragging = null;
+				snapX = snapY = false;
+			}
+
+			@Override
+			public boolean scroll(double mx, double my, double amount) {
+				return scaleElement(mx, my, amount);
+			}
+		}));
 	}
 
 	private void syncHexBox() {
@@ -211,16 +259,11 @@ public class HudEditorScreen extends Screen {
 	// ------------------------------------------------------------------ Zeichnen
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(g, mouseX, mouseY, delta);
-		for (FlatButton b : buttons) b.render(g, font, mouseX, mouseY);
-	}
-
-	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		// Kein Blur: man soll das Spiel dahinter sehen
 		g.fill(0, 0, width, height, 0x55000000);
 		drawGrid(g);
+		previewArea.at(0, 0, width, height);
 
 		if (dragging != null) {
 			if (snapX) g.fill(width / 2, 0, width / 2 + 1, height, 0xAA1DB954);
@@ -312,6 +355,7 @@ public class HudEditorScreen extends Screen {
 		hits.clear();
 		sliders.clear();
 		hexBox.visible = false;
+		panelArea.visible = false;
 		if (selected == null) return;
 
 		Element e = selected;
@@ -327,6 +371,7 @@ public class HudEditorScreen extends Screen {
 		panelScroll = Math.max(0, Math.min(maxScroll, panelScroll));
 		int x = panelX, y = panelY, w = PANEL_W;
 		Draw.roundedRect(g, x, y, w, panelH, 10, 0xF0121212);
+		panelArea.at(x, y, w, panelH);
 		g.enableScissor(x, y + 2, x + w, y + panelH - 2);
 
 		int cy = y + 8 - (int) panelScroll;
@@ -475,31 +520,27 @@ public class HudEditorScreen extends Screen {
 
 	// ------------------------------------------------------------------ Eingabe
 
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mx = event.x(), my = event.y();
-		if (event.button() != 0) return super.mouseClicked(event, doubleClick);
-		for (FlatButton b : buttons) {
-			if (b.click(mx, my)) return true;
-		}
-		// Panel
-		if (selected != null && Draw.inside(mx, my, panelX, panelY, PANEL_W, panelH)) {
-			for (Slider s : sliders) {
-				if (s.over(mx, my)) {
-					activeSlider = s;
-					s.drag(mx);
-					return true;
-				}
+	/** Klick ins Eigenschaften-Panel: Regler oder eines der Panel-Elemente dieses Frames. */
+	private boolean clickPanel(double mx, double my) {
+		if (selected == null) return false;
+		for (Slider s : sliders) {
+			if (s.over(mx, my)) {
+				activeSlider = s;
+				s.drag(mx);
+				return true;
 			}
-			for (Hit h : List.copyOf(hits)) {
-				if (Draw.inside(mx, my, h.x, h.y, h.w, h.h)) {
-					h.action.run();
-					return true;
-				}
-			}
-			return super.mouseClicked(event, doubleClick); // Hex-Feld
 		}
-		// Elemente (oberstes zuerst)
+		for (Hit h : List.copyOf(hits)) {
+			if (Draw.inside(mx, my, h.x, h.y, h.w, h.h)) {
+				h.action.run();
+				return true;
+			}
+		}
+		return true; // Panel-Hintergrund: nichts dahinter verschieben
+	}
+
+	/** Klick auf ein HUD-Element in der Vorschau → auswählen und Ziehen beginnen (oberstes zuerst). */
+	private boolean grabElement(double mx, double my) {
 		for (int i = elements.size() - 1; i >= 0; i--) {
 			Element e = elements.get(i);
 			int[] p = pos(e);
@@ -511,60 +552,47 @@ public class HudEditorScreen extends Screen {
 				return true;
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return false;
 	}
 
-	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (activeSlider != null) {
-			activeSlider.drag(event.x());
-			return true;
-		}
-		if (dragging != null) {
-			HudElementConfig c = dragging.cfg();
-			int ew = dragging.w(), eh = dragging.h();
-			double left = event.x() - grabDx, top = event.y() - grabDy;
-			// An Mitte und Rändern einrasten (Shift = frei)
-			snapX = snapY = false;
-			if (!event.hasShiftDown()) {
-				if (Math.abs(left + ew / 2.0 - width / 2.0) < SNAP) { left = width / 2.0 - ew / 2.0; snapX = true; }
-				if (Math.abs(top + eh / 2.0 - height / 2.0) < SNAP) { top = height / 2.0 - eh / 2.0; snapY = true; }
-				if (left < SNAP) left = 0;
-				if (top < SNAP) top = 0;
-				if (width - (left + ew) < SNAP) left = width - ew;
-				if (height - (top + eh) < SNAP) top = height - eh;
-			}
-			c.x = width > ew ? (float) Math.max(0, Math.min(1, left / (width - ew))) : 0;
-			c.y = height > eh ? (float) Math.max(0, Math.min(1, top / (height - eh))) : 0;
-			return true;
-		}
-		return super.mouseDragged(event, dx, dy);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		dragging = null;
-		activeSlider = null;
+	private void dragElement(double mx, double my, boolean free) {
+		if (dragging == null) return;
+		HudElementConfig c = dragging.cfg();
+		int ew = dragging.w(), eh = dragging.h();
+		double left = mx - grabDx, top = my - grabDy;
+		// An Mitte und Rändern einrasten (Shift = frei)
 		snapX = snapY = false;
-		return super.mouseReleased(event);
+		if (!free) {
+			if (Math.abs(left + ew / 2.0 - width / 2.0) < SNAP) { left = width / 2.0 - ew / 2.0; snapX = true; }
+			if (Math.abs(top + eh / 2.0 - height / 2.0) < SNAP) { top = height / 2.0 - eh / 2.0; snapY = true; }
+			if (left < SNAP) left = 0;
+			if (top < SNAP) top = 0;
+			if (width - (left + ew) < SNAP) left = width - ew;
+			if (height - (top + eh) < SNAP) top = height - eh;
+		}
+		c.x = width > ew ? (float) Math.max(0, Math.min(1, left / (width - ew))) : 0;
+		c.y = height > eh ? (float) Math.max(0, Math.min(1, top / (height - eh))) : 0;
 	}
 
-	@Override
-	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (selected != null && Draw.inside(mx, my, panelX, panelY, PANEL_W, panelH)) {
-			panelScroll -= sy * 20;
-			return true;
-		}
+	/** Mausrad über einem Element → Größe ändern. */
+	private boolean scaleElement(double mx, double my, double amount) {
 		for (Element e : elements) {
 			int[] p = pos(e);
 			if (Draw.inside(mx, my, p[0], p[1], e.w(), e.h())) {
 				HudElementConfig c = e.cfg();
-				c.scale = Math.max(0.5f, Math.min(2.5f, Math.round((c.scale + (float) sy * 0.05f) * 20f) / 20f));
+				c.scale = Math.max(0.5f, Math.min(2.5f, Math.round((c.scale + (float) amount * 0.05f) * 20f) / 20f));
 				select(e);
 				return true;
 			}
 		}
-		return super.mouseScrolled(mx, my, sx, sy);
+		return false;
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		boolean handled = super.mouseClicked(event, doubleClick);
+		InputDebug.result(this, event, handled);
+		return handled;
 	}
 
 	@Override

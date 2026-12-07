@@ -20,5 +20,9 @@ First public release. Separate files for Minecraft 26.2 and 26.3.
   on/off per element and 1 or 3 lyric lines.
 - Welcome screen on first start, settings screen, optional **Mod Menu** integration.
 - English and German translations.
+- All buttons, lists and sliders are vanilla widgets, so Minecraft (and clients like Lunar)
+  deliver clicks themselves; works with the different mouse button numbers of 26.2 (GLFW)
+  and 26.3 (SDL3).
+- Optional click log for troubleshooting: `"debugInput": true` in `config/luckytunes.json`.
 - Robust error handling for expired logins, missing permissions (403), rate limits (429)
   with backoff, missing internet and closed Spotify.

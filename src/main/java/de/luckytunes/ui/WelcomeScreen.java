@@ -39,13 +39,7 @@ public class WelcomeScreen extends Screen {
 
 	private FlatButton add(FlatButton b) {
 		buttons.add(b);
-		return b;
-	}
-
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(g, mouseX, mouseY, delta);
-		for (FlatButton b : buttons) b.render(g, font, mouseX, mouseY);
+		return addRenderableWidget(b); // echtes Widget: Minecraft verteilt die Klicks
 	}
 
 	@Override
@@ -85,12 +79,9 @@ public class WelcomeScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0) {
-			for (FlatButton b : buttons) {
-				if (b.click(event.x(), event.y())) return true;
-			}
-		}
-		return super.mouseClicked(event, doubleClick);
+		boolean handled = super.mouseClicked(event, doubleClick);
+		InputDebug.result(this, event, handled);
+		return handled;
 	}
 
 	@Override

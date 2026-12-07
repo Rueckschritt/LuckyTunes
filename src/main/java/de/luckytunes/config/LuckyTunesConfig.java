@@ -23,6 +23,8 @@ public final class LuckyTunesConfig {
 	 * Windows-Media-Session aus. Funktioniert ohne Einrichtung, auch mit Spotify Free.
 	 */
 	public boolean windowsMediaEnabled = true;
+	/** Fehlersuche: jeden Klick in LuckyTunes-Menüs mit Koordinaten und getroffenem Element ins Log schreiben. */
+	public boolean debugInput = false;
 
 	/** Erweiterter Modus: eigene Client ID aus dem Spotify Developer Dashboard (kein Secret – PKCE). */
 	public String clientId = "";

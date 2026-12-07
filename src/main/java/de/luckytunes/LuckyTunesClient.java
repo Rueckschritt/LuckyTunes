@@ -50,6 +50,7 @@ public final class LuckyTunesClient implements ClientModInitializer {
 				CATEGORY));
 
 		ClientTickEvents.END_CLIENT_TICK.register(LuckyTunesClient::onClientTick);
+		de.luckytunes.ui.InputDebug.register();
 		HudElementRegistry.addLast(id("hud"), (graphics, deltaTracker) -> HudRenderer.render(graphics));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> SpotifyService.get().shutdown());
 		LOG.info("LuckyTunes loaded");

@@ -1,6 +1,5 @@
 package de.luckytunes.ui;
 
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import de.luckytunes.T;
 import de.luckytunes.config.LuckyTunesConfig;
 import de.luckytunes.media.WindowsMediaBridge;
@@ -27,12 +26,12 @@ public class SettingsScreen extends Screen {
 	private final List<FlatButton> buttons = new ArrayList<>();
 	private EditBox clientIdBox;
 	private EditBox portBox;
-	private FlatButton hudBtn, dashBtn, copyBtn, saveLoginBtn, saveBtn, logoutBtn, backBtn;
+	private FlatButton hudBtn, dashBtn, copyBtn, saveLoginBtn, saveBtn, logoutBtn, backBtn, toggleBtn;
+	private InputArea scrollArea;
 	private T.Msg info;
 	private int infoColor = Theme.TEXT_DIM;
 	private double scroll;
 	private int contentHeight;
-	private int toggleX, toggleY;
 
 	public SettingsScreen(Screen parent) {
 		super(Component.translatable("luckytunes.settings.title"));
@@ -77,11 +76,31 @@ public class SettingsScreen extends Screen {
 			setInfo(new T.Msg("settings.advanced.logged_out"), Theme.TEXT_DIM);
 		}));
 		backBtn = add(new FlatButton(T.tr("settings.back"), FlatButton.Style.GHOST, this::onClose));
+		// Ganze Zeile "Windows-Medienmodus verwenden" ist klickbar (Schalter wird vom Screen gezeichnet)
+		toggleBtn = add(new FlatButton(T.tr("settings.windows.toggle"), FlatButton.Style.HITBOX, this::toggleWindowsMode));
+		// Mausrad im Panel (zuletzt hinzugefügt → Buttons und Textfelder haben Vorrang)
+		scrollArea = addRenderableWidget(new InputArea("settings", new InputArea.Handler() {
+			@Override
+			public boolean click(double mx, double my, MouseButtonEvent event) {
+				return false;
+			}
+
+			@Override
+			public boolean scroll(double mx, double my, double amount) {
+				scrollBy(amount);
+				return true;
+			}
+		}));
+		for (FlatButton b : buttons) b.scrollParent = scrollArea;
 	}
 
 	private FlatButton add(FlatButton b) {
 		buttons.add(b);
-		return b;
+		return addRenderableWidget(b); // echtes Widget: Minecraft verteilt die Klicks
+	}
+
+	private void scrollBy(double amount) {
+		scroll = Math.max(0, scroll - amount * 20);
 	}
 
 	private String currentRedirectUri() {
@@ -137,12 +156,6 @@ public class SettingsScreen extends Screen {
 	// ------------------------------------------------------------------ Zeichnen
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(g, mouseX, mouseY, delta);
-		for (FlatButton b : buttons) b.render(g, font, mouseX, mouseY);
-	}
-
-	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractBackground(g, mouseX, mouseY, delta);
 		LuckyTunesConfig cfg = LuckyTunesConfig.get();
@@ -150,6 +163,7 @@ public class SettingsScreen extends Screen {
 		int x = panelX(), y = panelY(), w = panelW(), h = panelH();
 		Draw.roundedRect(g, x, y, w, h, 10, Theme.BACKGROUND);
 		for (FlatButton b : buttons) b.visible = false;
+		scrollArea.at(x, y, w, h);
 
 		int left = x + 16, textW = w - 32;
 		int top = y + 4, bottom = y + h - 26;
@@ -172,12 +186,9 @@ public class SettingsScreen extends Screen {
 		boolean supported = WindowsMediaBridge.SUPPORTED;
 		boolean on = supported && cfg.windowsMediaEnabled;
 		g.text(font, T.tr("settings.windows.toggle"), left, cy + 2, supported ? Theme.TEXT : Theme.TEXT_MUTED, false);
-		toggleX = left + textW - 24;
-		toggleY = cy;
-		Draw.toggle(g, toggleX, toggleY, on, supported);
-		if (supported && Draw.inside(mouseX, mouseY, left, cy - 2, textW, 16) && mouseY > top && mouseY < bottom) {
-			g.requestCursor(CursorTypes.POINTING_HAND);
-		}
+		Draw.toggle(g, left + textW - 24, cy, on, supported);
+		show(toggleBtn, left, cy - 2, textW, 16);
+		toggleBtn.active = supported;
 		cy += 18;
 		if (supported) {
 			cy = Draw.paragraph(g, font, T.tr("settings.windows.text"), left, cy, textW, Theme.TEXT_DIM);
@@ -251,7 +262,7 @@ public class SettingsScreen extends Screen {
 		clientIdBox.visible = clientIdBox.getY() > top && clientIdBox.getY() + 18 < bottom;
 		portBox.visible = portBox.getY() > top && portBox.getY() + 18 < bottom;
 		for (FlatButton b : buttons) {
-			if (b != backBtn && b.visible && (b.y < top || b.y + b.h > bottom)) b.visible = false;
+			if (b != backBtn && b.visible && (b.getY() < top || b.getY() + b.getHeight() > bottom)) b.visible = false;
 		}
 	}
 
@@ -270,24 +281,16 @@ public class SettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		scroll = Math.max(0, scroll - sy * 20);
+		if (super.mouseScrolled(mx, my, sx, sy)) return true;
+		scrollBy(sy); // z. B. über einem Textfeld
 		return true;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0) {
-			for (FlatButton b : buttons) {
-				if (b.click(event.x(), event.y())) return true;
-			}
-			int left = panelX() + 16, textW = panelW() - 32;
-			if (Draw.inside(event.x(), event.y(), left, toggleY - 2, textW, 16)
-					&& event.y() > panelY() + 4 && event.y() < panelY() + panelH() - 26) {
-				toggleWindowsMode();
-				return true;
-			}
-		}
-		return super.mouseClicked(event, doubleClick);
+		boolean handled = super.mouseClicked(event, doubleClick);
+		InputDebug.result(this, event, handled);
+		return handled;
 	}
 
 	@Override
