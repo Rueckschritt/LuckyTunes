@@ -1,0 +1,79 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Mod Menu (optional dependency)
+	maven {
+		name = "TerraformersMC"
+		url = "https://maven.terraformersmc.com/releases/"
+		content { includeGroup "com.terraformersmc" }
+	}
+}
+
+loom {
+	mods {
+		"luckytunes" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+fabricApi {
+	// Client-Gametests (./gradlew runClientGameTest): öffnet Menüs in verschiedenen
+	// GUI-Skalierungen, im Hauptmenü, in einer Welt und auf einem Server und macht Screenshots.
+	configureTests {
+		createSourceSet = true
+		modId = "luckytunes-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional: Mod Menu – nur zum Kompilieren und im Testclient, nicht Pflicht
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+}
+
+processResources {
+	def props = [version: project.mod_version, github_repo: project.github_repo, minecraft_version: project.minecraft_version]
+	inputs.properties props
+
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+	it.options.compilerArgs += ["-Xlint:all", "-Xlint:-processing", "-Xlint:-serial", "-Xlint:-classfile"]
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	// LuckyTunes-1.0.0+mc26.2.jar
+	archiveVersion = "${project.mod_version}+mc${project.minecraft_version}"
+	def projectName = project.archives_base_name
+	inputs.property "projectName", projectName
+	from("LICENSE") {
+		rename { "${it}_${projectName}" }
+	}
+}

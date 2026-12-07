@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "luckytunes-gametest",
+	"version": "1.0.0",
+	"name": "LuckyTunes Game Tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["de.luckytunes.gametest.LuckyTunesClientGameTest"]
+	},
+	"depends": {
+		"luckytunes": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}

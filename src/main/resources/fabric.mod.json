@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "luckytunes",
+	"version": "${version}",
+	"name": "LuckyTunes",
+	"description": "Shows what's playing in Spotify (or any Windows media player) in Minecraft: song HUD, playback controls and synced lyrics. Not affiliated with Spotify or Mojang.",
+	"authors": ["Ente_hi"],
+	"contact": {
+		"homepage": "https://github.com/${github_repo}",
+		"sources": "https://github.com/${github_repo}",
+		"issues": "https://github.com/${github_repo}/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/luckytunes/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["de.luckytunes.LuckyTunesClient"],
+		"modmenu": ["de.luckytunes.compat.ModMenuIntegration"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

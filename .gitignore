@@ -1,0 +1,39 @@
+# Gradle
+.gradle/
+build/
+out/
+classes/
+
+# Development client (contains config/luckytunes-token.json, logs, worlds)
+run/
+
+# LuckyTunes config with tokens / client id (never commit)
+config/
+luckytunes.json
+luckytunes-token.json
+*.token.json
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Java
+hs_err_*.log
+replay_*.log
+*.hprof
+
+# Local env / secrets
+.env
+*.local.*
