@@ -2,7 +2,7 @@
 
 **Your music, right inside Minecraft.** LuckyTunes shows what's playing in Spotify (Free or
 Premium) or any other media player, lets you control playback and displays **synced lyrics** –
-all in a clean, modern overlay. Client-side Fabric mod for **Minecraft 26.2**, works in
+all in a clean, modern overlay. Client-side Fabric mod for **Minecraft 26.2 and 26.3**, works in
 **Lunar Client** (Fabric).
 
 > Not affiliated with Spotify or Mojang. "Spotify" is a trademark of Spotify AB.
@@ -59,21 +59,21 @@ Click **Save & log in with Spotify**. Your browser opens, you confirm, done. Luc
 
 ## Installation
 
-**Requirements:** Minecraft 26.2 · Fabric Loader ≥ 0.20.1 · [Fabric API](https://modrinth.com/mod/fabric-api) · Java 25.
+**Requirements:** Minecraft 26.2 or 26.3 · Fabric Loader ≥ 0.20.1 · [Fabric API](https://modrinth.com/mod/fabric-api) · Java 25.
 Optional: [Mod Menu](https://modrinth.com/mod/modmenu) (adds a settings button to the mod list).
 
 ### Lunar Client
 
-- **Explore page:** In the Lunar Client launcher choose Minecraft **26.2** with **Fabric**,
+- **Explore page:** In the Lunar Client launcher choose Minecraft **26.2** or **26.3** with **Fabric**,
   open the mods / Explore section, search for **LuckyTunes** and install it.
-- **Drag & drop:** Download `LuckyTunes-1.0.0+mc26.2.jar`. In the Lunar launcher select **26.2**
+- **Drag & drop:** Download the JAR for your version (`LuckyTunes-1.0.0+mc26.2.jar` or `LuckyTunes-1.0.0+mc26.3.jar`). In the Lunar launcher select that version
   with **Fabric**, open the version settings → **Mods** and drop the JAR there (or click the
   folder icon and copy it into that folder). Add Fabric API the same way if Lunar doesn't
   provide it already.
 
 ### Other launchers (Fabric)
 
-Install Fabric Loader for 26.2 and put `LuckyTunes-1.0.0+mc26.2.jar` and Fabric API into the
+Install Fabric Loader for your Minecraft version and put the matching LuckyTunes JAR and Fabric API into the
 `mods` folder.
 
 ## Usage
@@ -133,10 +133,15 @@ your Spotify app to match.
 ## Building from source
 
 ```
-./gradlew build                # JAR in build/libs/
-./gradlew runClient            # development client (with Mod Menu)
+./gradlew build                # JAR for Minecraft 26.2 in build/libs/
+./gradlew build -Pmc=26.3      # JAR for Minecraft 26.3
+./gradlew runClient            # development client (with Mod Menu), add -Pmc=26.3 for 26.3
 ./gradlew runClientGameTest    # automated UI tests with screenshots
 ```
+
+Each Minecraft version gets its own JAR, because 26.3 replaced GLFW with SDL3 (different key codes
+and APIs). Version-specific settings are in `versions/<mc>.properties`, version-specific code in
+`src/compat/mc<version>/`.
 
 ## License
 

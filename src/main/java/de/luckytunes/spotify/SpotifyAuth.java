@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.luckytunes.T;
 import de.luckytunes.config.TokenStore;
-import net.minecraft.util.Util;
+import de.luckytunes.compat.Platform;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -89,7 +89,7 @@ public final class SpotifyAuth {
 			t.setDaemon(true);
 			t.start();
 		});
-		Util.getPlatform().openUri(URI.create(url));
+		Platform.openUri(URI.create(url));
 
 		return codeFuture.thenCompose(code -> postToken(Map.of(
 				"grant_type", "authorization_code",

@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -573,10 +573,10 @@ public class HudEditorScreen extends Screen {
 		if (selected != null && !hexBox.isFocused()) {
 			int dx = 0, dy = 0;
 			switch (event.key()) {
-				case GLFW.GLFW_KEY_LEFT -> dx = -1;
-				case GLFW.GLFW_KEY_RIGHT -> dx = 1;
-				case GLFW.GLFW_KEY_UP -> dy = -1;
-				case GLFW.GLFW_KEY_DOWN -> dy = 1;
+				case InputConstants.KEY_LEFT -> dx = -1;
+				case InputConstants.KEY_RIGHT -> dx = 1;
+				case InputConstants.KEY_UP -> dy = -1;
+				case InputConstants.KEY_DOWN -> dy = 1;
 				default -> {
 				}
 			}

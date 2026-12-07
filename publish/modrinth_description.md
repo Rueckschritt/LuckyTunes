@@ -32,16 +32,16 @@ modern overlay. Made for **Lunar Client** (Fabric) and every other Fabric launch
 
 ## 📥 Installation in Lunar Client
 
-**Requirements:** Minecraft **26.2**, **Fabric**, [Fabric API](https://modrinth.com/mod/fabric-api).
+**Requirements:** Minecraft **26.2** or **26.3**, **Fabric**, [Fabric API](https://modrinth.com/mod/fabric-api).
 
 **Option A – Explore page**
-1. Open the Lunar Client launcher and select Minecraft **26.2** with **Fabric**.
+1. Open the Lunar Client launcher and select Minecraft **26.2** or **26.3** with **Fabric**.
 2. Open the mods / **Explore** section and search for **LuckyTunes**.
 3. Click **Install** and launch the game.
 
 **Option B – Drag & drop**
-1. Download `LuckyTunes-1.0.0+mc26.2.jar` from the *Versions* tab.
-2. In the Lunar launcher select **26.2** with **Fabric** → version settings → **Mods**.
+1. Download the file for your version from the *Versions* tab (`…+mc26.2.jar` or `…+mc26.3.jar`).
+2. In the Lunar launcher select the same version with **Fabric** → version settings → **Mods**.
 3. Drag the JAR into the list (or click the folder icon and copy it into the folder).
    Add Fabric API the same way if it isn't there yet.
 
@@ -111,7 +111,7 @@ Player läuft – mit Cover, Fortschritt, Steuerung und **synchronen Lyrics**. I
 - **Erweiterter Modus (optional, Premium):** eigene kostenlose Spotify-Entwickler-App verbinden →
   Playlists, Lieblingssongs, Suche, Lautstärke, Vorspulen. Redirect-URI: `http://127.0.0.1:8765/callback`.
 - **Taste M** öffnet das Musik-Menü, im **HUD-Editor** platzierst du alles per Drag & Drop.
-- **Installation im Lunar Client:** 26.2 + Fabric wählen → Explore → „LuckyTunes“ installieren,
+- **Installation im Lunar Client:** 26.2 oder 26.3 + Fabric wählen → Explore → „LuckyTunes“ installieren,
   oder die JAR unter Versionseinstellungen → Mods hineinziehen (Fabric API wird benötigt).
 - **Datenschutz:** keine Telemetrie, keine eigenen Server; Tokens bleiben lokal, Lyrics nur im Speicher.
 - **PowerShell-Helfer:** ein lesbares Skript liest nur die Windows-Media-Session; kein Download,

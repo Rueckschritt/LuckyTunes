@@ -3,9 +3,9 @@
 All notable changes to LuckyTunes are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] – 2026-12-07 (Minecraft 26.2, Fabric)
+## [1.0.0] – 2026-12-07 (Minecraft 26.2 and 26.3, Fabric)
 
-First public release.
+First public release. Separate files for Minecraft 26.2 and 26.3.
 
 ### Added
 - **Windows media mode (default):** works without any setup, also with Spotify Free.

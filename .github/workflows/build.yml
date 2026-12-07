@@ -7,6 +7,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.2', '26.3']
+    name: build (Minecraft ${{ matrix.mc }})
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -21,10 +26,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build
-        run: ./gradlew build --no-daemon
+        run: ./gradlew build -Pmc=${{ matrix.mc }} --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v7
         with:
-          name: LuckyTunes
+          name: LuckyTunes-mc${{ matrix.mc }}
           path: build/libs/*.jar

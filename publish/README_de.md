@@ -2,7 +2,7 @@
 
 **Deine Musik direkt in Minecraft.** LuckyTunes zeigt, was in Spotify (Free oder Premium) oder
 einem anderen Player läuft, steuert die Wiedergabe und zeigt **synchrone Lyrics** – in einem
-modernen Overlay. Client-seitige Fabric-Mod für **Minecraft 26.2**, läuft im **Lunar Client** (Fabric).
+modernen Overlay. Client-seitige Fabric-Mod für **Minecraft 26.2 und 26.3**, läuft im **Lunar Client** (Fabric).
 
 > Nicht mit Spotify oder Mojang verbunden. „Spotify“ ist eine Marke von Spotify AB.
 > Die Lyrics stammen von [LRCLIB](https://lrclib.net) – vielen Dank!
@@ -56,20 +56,20 @@ Secret. Spotify verlangt für den Besitzer einer Entwickler-App **Premium**; ein
 
 ## Installation
 
-**Voraussetzungen:** Minecraft 26.2 · Fabric Loader ≥ 0.20.1 · [Fabric API](https://modrinth.com/mod/fabric-api) · Java 25.
+**Voraussetzungen:** Minecraft 26.2 oder 26.3 · Fabric Loader ≥ 0.20.1 · [Fabric API](https://modrinth.com/mod/fabric-api) · Java 25.
 Optional: [Mod Menu](https://modrinth.com/mod/modmenu) (Einstellungs-Knopf in der Mod-Liste).
 
 ### Lunar Client
 
-- **Explore-Seite:** Im Lunar-Launcher Minecraft **26.2** mit **Fabric** wählen, den Mods-/Explore-Bereich
+- **Explore-Seite:** Im Lunar-Launcher Minecraft **26.2** oder **26.3** mit **Fabric** wählen, den Mods-/Explore-Bereich
   öffnen, nach **LuckyTunes** suchen und installieren.
-- **Drag & Drop:** `LuckyTunes-1.0.0+mc26.2.jar` herunterladen. Im Lunar-Launcher **26.2** mit
+- **Drag & Drop:** Die JAR für deine Version herunterladen (`LuckyTunes-1.0.0+mc26.2.jar` oder `LuckyTunes-1.0.0+mc26.3.jar`). Im Lunar-Launcher diese Version mit
   **Fabric** wählen, Versionseinstellungen → **Mods** öffnen und die JAR hineinziehen (oder über
   das Ordner-Symbol in den Ordner kopieren). Fabric API genauso hinzufügen, falls Lunar sie nicht mitbringt.
 
 ### Andere Launcher (Fabric)
 
-Fabric Loader für 26.2 installieren, `LuckyTunes-1.0.0+mc26.2.jar` und Fabric API in den `mods`-Ordner legen.
+Fabric Loader für deine Minecraft-Version installieren, die passende LuckyTunes-JAR und Fabric API in den `mods`-Ordner legen.
 
 ## Bedienung
 
@@ -127,10 +127,15 @@ unter *User Management* eintragen.
 ## Selbst bauen
 
 ```
-./gradlew build                # JAR in build/libs/
-./gradlew runClient            # Testclient (mit Mod Menu)
+./gradlew build                # JAR für Minecraft 26.2 in build/libs/
+./gradlew build -Pmc=26.3      # JAR für Minecraft 26.3
+./gradlew runClient            # Testclient (mit Mod Menu), mit -Pmc=26.3 für 26.3
 ./gradlew runClientGameTest    # automatische UI-Tests mit Screenshots
 ```
+
+Jede Minecraft-Version bekommt eine eigene JAR, weil 26.3 GLFW durch SDL3 ersetzt hat (andere
+Tastencodes und APIs). Versionsabhängige Einstellungen stehen in `versions/<mc>.properties`,
+versionsabhängiger Code in `src/compat/mc<version>/`.
 
 ## Lizenz
 

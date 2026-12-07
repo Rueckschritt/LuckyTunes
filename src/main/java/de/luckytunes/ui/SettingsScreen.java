@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import de.luckytunes.compat.Platform;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ public class SettingsScreen extends Screen {
 		hudBtn = add(new FlatButton(T.tr("settings.hud.button"), FlatButton.Style.PRIMARY,
 				() -> minecraft.gui.setScreen(new HudEditorScreen(this))));
 		dashBtn = add(new FlatButton(T.tr("settings.advanced.open_dashboard"), FlatButton.Style.SECONDARY,
-				() -> Util.getPlatform().openUri(URI.create(DASHBOARD))));
+				() -> Platform.openUri(URI.create(DASHBOARD))));
 		copyBtn = add(new FlatButton(T.tr("settings.advanced.copy"), FlatButton.Style.SECONDARY, () -> {
 			minecraft.keyboardHandler.setClipboard(currentRedirectUri());
 			setInfo(new T.Msg("settings.advanced.copied"), Theme.ACCENT);

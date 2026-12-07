@@ -19,7 +19,6 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,8 +38,7 @@ public final class LuckyTunesClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.luckytunes.open_menu",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_M,
+				InputConstants.KEY_M,
 				CATEGORY));
 
 		LuckyTunesConfig.load();
@@ -48,7 +46,6 @@ public final class LuckyTunesClient implements ClientModInitializer {
 
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.luckytunes.hud_editor",
-				InputConstants.Type.KEYSYM,
 				InputConstants.UNKNOWN.getValue(),
 				CATEGORY));
 

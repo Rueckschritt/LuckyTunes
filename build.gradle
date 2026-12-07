@@ -2,6 +2,14 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// Minecraft-Version wählen: ./gradlew build -Pmc=26.3  (Standard steht in gradle.properties)
+def mc = project.property("mc").toString()
+def versionFile = file("versions/${mc}.properties")
+if (!versionFile.exists()) throw new GradleException("Unknown Minecraft version '${mc}' – no versions/${mc}.properties")
+def mcProps = new Properties()
+versionFile.withInputStream { mcProps.load(it) }
+mcProps.each { k, v -> project.ext.set(k.toString(), v.toString()) }
+
 version = project.mod_version
 group = project.maven_group
 
@@ -18,7 +26,15 @@ repositories {
 	}
 }
 
+sourceSets {
+	// Versionsspezifischer Code (z. B. 26.3: SDL3 statt GLFW)
+	main.java.srcDir "src/compat/mc${mc}/java"
+}
+
 loom {
+	runConfigs.configureEach {
+		runDir = "run/${mc}"
+	}
 	mods {
 		"luckytunes" {
 			sourceSet sourceSets.main

@@ -22,7 +22,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -837,7 +837,7 @@ public class SpotifyScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		boolean typing = searchBox.visible && searchBox.isFocused();
-		if (typing && (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER)) {
+		if (typing && (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
 			searchTypedAt = 0;
 			runSearch();
 			return true;
@@ -846,7 +846,7 @@ public class SpotifyScreen extends Screen {
 			onClose();
 			return true;
 		}
-		if (!typing && event.key() == GLFW.GLFW_KEY_SPACE) {
+		if (!typing && event.key() == InputConstants.KEY_SPACE) {
 			SpotifyService.get().togglePlay();
 			return true;
 		}
