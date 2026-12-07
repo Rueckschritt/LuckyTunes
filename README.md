@@ -16,6 +16,9 @@ all in a clean, modern overlay. Client-side Fabric mod for **Minecraft 26.2 and 
 - 📚 **Music menu** (key `M`) – player bar, lyrics view, and in Advanced Mode your
   playlists, Liked Songs and search
 - 🖱️ **HUD editor** – drag & drop, size, transparency, colors, on/off per element
+- 🕶️ **Privacy mode (streamer mode)** – optional switch in the settings: shows "Connected"
+  instead of your Spotify account name, playlists as "Playlist 1", "Playlist 2", … with a neutral
+  icon instead of names and covers, and hides the device name in the player bar
 - 🌍 English and German
 - 🔒 No account, no telemetry, no servers of our own
 

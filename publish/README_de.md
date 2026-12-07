@@ -15,6 +15,9 @@ modernen Overlay. Client-seitige Fabric-Mod für **Minecraft 26.2 und 26.3**, l�
 - 📚 **Musik-Menü** (Taste `M`) – Player-Leiste, Songtext-Ansicht, im Erweiterten Modus auch
   Playlists, Lieblingssongs und Suche
 - 🖱️ **HUD-Editor** – Drag & Drop, Größe, Transparenz, Farben, ein/aus pro Element
+- 🕶️ **Privatsphäre-Modus (Streamer-Modus)** – optional in den Einstellungen: „Verbunden“ statt
+  deines Spotify-Kontonamens, Playlists als „Playlist 1“, „Playlist 2“, … mit neutralem Symbol statt
+  Namen und Cover, kein Gerätename in der Player-Leiste
 - 🌍 Deutsch und Englisch
 - 🔒 Kein Konto, keine Telemetrie, keine eigenen Server
 

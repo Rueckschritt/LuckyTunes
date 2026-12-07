@@ -25,6 +25,9 @@ First public release. Separate files for Minecraft 26.2 and 26.3.
   and 26.3 (SDL3).
 - Scrolling everywhere with mouse wheel, a draggable scrollbar (click the track to page),
   arrow keys, Page Up/Down and Home/End; Tab-focused buttons and fields scroll into view.
+- **Privacy mode (streamer mode)**, off by default: shows "Connected" instead of the Spotify
+  account name, playlists as "Playlist 1", "Playlist 2", … with a neutral icon (also in the
+  playlist header, without owner), and no device name in the player bar.
 - Optional click log for troubleshooting: `"debugInput": true` in `config/luckytunes.json`.
 - Robust error handling for expired logins, missing permissions (403), rate limits (429)
   with backoff, missing internet and closed Spotify.

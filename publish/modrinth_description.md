@@ -16,6 +16,7 @@ modern overlay. Made for **Lunar Client** (Fabric) and every other Fabric launch
 - **Music menu** (press **M**) – a modern dark player with a lyrics view; in Advanced Mode also
   your **playlists**, **Liked Songs** and **search**
 - **HUD editor** – drag & drop, size, transparency, colors, on/off per element
+- **Privacy mode (streamer mode)** – hides your Spotify account name, playlist names/covers and device name
 - **Works out of the box** on Windows – no account, no setup, also with Spotify Free
 - English & German · optional **Mod Menu** support · purely **client-side** (works on any server)
 
@@ -111,6 +112,7 @@ Player läuft – mit Cover, Fortschritt, Steuerung und **synchronen Lyrics**. I
 - **Erweiterter Modus (optional, Premium):** eigene kostenlose Spotify-Entwickler-App verbinden →
   Playlists, Lieblingssongs, Suche, Lautstärke, Vorspulen. Redirect-URI: `http://127.0.0.1:8765/callback`.
 - **Taste M** öffnet das Musik-Menü, im **HUD-Editor** platzierst du alles per Drag & Drop.
+- **Privatsphäre-Modus (Streamer-Modus):** blendet Spotify-Kontonamen, Playlist-Namen/-Cover und Gerätenamen aus.
 - **Installation im Lunar Client:** 26.2 oder 26.3 + Fabric wählen → Explore → „LuckyTunes“ installieren,
   oder die JAR unter Versionseinstellungen → Mods hineinziehen (Fabric API wird benötigt).
 - **Datenschutz:** keine Telemetrie, keine eigenen Server; Tokens bleiben lokal, Lyrics nur im Speicher.

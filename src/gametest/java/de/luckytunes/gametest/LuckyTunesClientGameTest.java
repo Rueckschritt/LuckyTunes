@@ -48,6 +48,9 @@ public class LuckyTunesClientGameTest implements FabricClientGameTest {
 			setScale(ctx, scale);
 			clickTests(ctx);
 		}
+		// --- Privatsphäre-Modus
+		privacyTests(ctx);
+
 		// --- Scrollen (Tasten, Scrollleiste, Tab) – auch im kleinen Fenster
 		ctx.getInput().resizeWindow(854, 480);
 		setScale(ctx, 4);
@@ -170,6 +173,45 @@ public class LuckyTunesClientGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		clickButton(ctx, "luckytunes.menu.settings");
 		ctx.waitFor(mc -> mc.gui.screen() instanceof SettingsScreen, 40);
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(2);
+	}
+
+	/** Schalter in den Einstellungen und was im Privatsphäre-Modus angezeigt wird. */
+	private static void privacyTests(ClientGameTestContext ctx) {
+		check(!ctx.computeOnClient(mc -> LuckyTunesConfig.get().privacyMode), "privacy mode must be off by default");
+		ctx.setScreen(() -> new SettingsScreen(new TitleScreen()));
+		ctx.waitTicks(5);
+		// Schalter ggf. ins Bild holen (Tab) und anklicken
+		String label = ctx.computeOnClient(mc -> I18n.get("luckytunes.settings.privacy.toggle"));
+		tabUntil(ctx, mc -> mc.gui.screen().getFocused() instanceof FlatButton b && b.label.equals(label), "privacy toggle");
+		clickButton(ctx, "luckytunes.settings.privacy.toggle");
+		check(ctx.computeOnClient(mc -> LuckyTunesConfig.get().privacyMode), "privacy toggle did not switch on");
+		ctx.takeScreenshot("luckytunes-privacy-settings");
+
+		ctx.runOnClient(mc -> {
+			var list = java.util.List.of(
+					new de.luckytunes.spotify.PlaylistItem("a", "spotify:playlist:a", "My secret mix", "SecretUser", "https://i.scdn.co/x", 3),
+					new de.luckytunes.spotify.PlaylistItem("b", "spotify:playlist:b", "Diary songs", "SecretUser", "https://i.scdn.co/y", 5));
+			var playback = new de.luckytunes.spotify.PlaybackState("t", "", "Song", "Artist", "", null, 1000, 0, true,
+					System.nanoTime(), "Living Room PC", 50, true, false, "off", de.luckytunes.spotify.PlaybackState.Source.SPOTIFY_API);
+			String connected = I18n.get("luckytunes.menu.status.connected");
+			// an
+			check(de.luckytunes.ui.Privacy.accountName("SecretUser").equals(connected), "account name visible in privacy mode");
+			check(de.luckytunes.ui.Privacy.playlistName(list.get(1), list).equals(I18n.get("luckytunes.menu.playlist.numbered", 2)), "playlist name visible in privacy mode");
+			check(de.luckytunes.ui.Privacy.playlistImage(list.get(0)) == null, "playlist cover visible in privacy mode");
+			check(de.luckytunes.ui.Privacy.playlistOwner(list.get(0)).isEmpty(), "playlist owner visible in privacy mode");
+			check(de.luckytunes.ui.Privacy.deviceLine(playback, true).isEmpty(), "device name visible in privacy mode");
+			// aus
+			LuckyTunesConfig.get().privacyMode = false;
+			check(de.luckytunes.ui.Privacy.accountName("SecretUser").equals("SecretUser"), "account name missing without privacy mode");
+			check(de.luckytunes.ui.Privacy.playlistName(list.get(1), list).equals("Diary songs"), "playlist name missing without privacy mode");
+			check(de.luckytunes.ui.Privacy.deviceLine(playback, true).contains("Living Room PC"), "device name missing without privacy mode");
+			LuckyTunesConfig.get().privacyMode = true;
+		});
+
+		clickButton(ctx, "luckytunes.settings.privacy.toggle");
+		check(!ctx.computeOnClient(mc -> LuckyTunesConfig.get().privacyMode), "privacy toggle did not switch off");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(2);
 	}

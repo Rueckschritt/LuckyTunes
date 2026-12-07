@@ -25,6 +25,11 @@ public final class LuckyTunesConfig {
 	public boolean windowsMediaEnabled = true;
 	/** Fehlersuche: jeden Klick in LuckyTunes-Menüs mit Koordinaten und getroffenem Element ins Log schreiben. */
 	public boolean debugInput = false;
+	/**
+	 * Privatsphäre-Modus (Streamer-Modus): statt Kontoname nur "Verbunden", Playlists als
+	 * "Playlist 1, 2, …" mit neutralem Symbol, kein Gerätename in der Player-Leiste.
+	 */
+	public boolean privacyMode = false;
 
 	/** Erweiterter Modus: eigene Client ID aus dem Spotify Developer Dashboard (kein Secret – PKCE). */
 	public String clientId = "";

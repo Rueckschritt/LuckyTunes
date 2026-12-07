@@ -31,7 +31,7 @@ public class SettingsScreen extends Screen {
 	private ClippedEditBox portBox;
 	private ScrollBar scrollBar;
 	private int viewTop, viewBottom;
-	private FlatButton hudBtn, dashBtn, copyBtn, saveLoginBtn, saveBtn, logoutBtn, backBtn, toggleBtn;
+	private FlatButton hudBtn, dashBtn, copyBtn, saveLoginBtn, saveBtn, logoutBtn, backBtn, toggleBtn, privacyBtn;
 	private InputArea scrollArea;
 	private T.Msg info;
 	private int infoColor = Theme.TEXT_DIM;
@@ -68,6 +68,11 @@ public class SettingsScreen extends Screen {
 				() -> minecraft.gui.setScreen(new HudEditorScreen(this))));
 		// Ganze Zeile "Windows-Medienmodus verwenden" ist klickbar (Schalter wird vom Screen gezeichnet)
 		toggleBtn = add(new FlatButton(T.tr("settings.windows.toggle"), FlatButton.Style.HITBOX, this::toggleWindowsMode));
+		privacyBtn = add(new FlatButton(T.tr("settings.privacy.toggle"), FlatButton.Style.HITBOX, () -> {
+			LuckyTunesConfig c = LuckyTunesConfig.get();
+			c.privacyMode = !c.privacyMode;
+			LuckyTunesConfig.save();
+		}));
 		logoutBtn = add(new FlatButton(T.tr("menu.logout"), FlatButton.Style.SECONDARY, () -> {
 			SpotifyService.get().logout();
 			setInfo(new T.Msg("settings.advanced.logged_out"), Theme.TEXT_DIM);
@@ -208,11 +213,21 @@ public class SettingsScreen extends Screen {
 		}
 		cy += 12;
 
+		// --- Privatsphäre-Modus (Streamer-Modus)
+		cy = section(g, T.tr("settings.privacy.title"), left, cy, textW);
+		g.text(font, T.tr("settings.privacy.toggle"), left, cy + 2, Theme.TEXT, false);
+		Draw.toggle(g, left + textW - 24, cy, cfg.privacyMode, true);
+		show(privacyBtn, left, cy - 2, textW, 16);
+		cy += 18;
+		cy = Draw.paragraph(g, font, T.tr("settings.privacy.text"), left, cy, textW, Theme.TEXT_DIM);
+		cy += 12;
+
 		// --- Erweiterter Modus
 		cy = section(g, T.tr("settings.advanced.title"), left, cy, textW);
 		if (svc.isLoggedIn()) {
 			String who = svc.userName() != null ? svc.userName() : "…";
-			g.text(font, T.tr("settings.advanced.logged_in_as", who), left, cy, Theme.ACCENT, false);
+			String status = Privacy.on() ? T.tr("settings.advanced.logged_in") : T.tr("settings.advanced.logged_in_as", who);
+			g.text(font, Draw.ellipsize(font, status, textW - 90), left, cy, Theme.ACCENT, false);
 			show(logoutBtn, left + textW - 80, cy - 4, 80, 16);
 			cy += 18;
 		}

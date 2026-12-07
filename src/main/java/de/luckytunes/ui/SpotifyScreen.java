@@ -402,7 +402,7 @@ public class SpotifyScreen extends Screen {
 		String label;
 		int color = Theme.TEXT_MUTED;
 		if (status == Status.CONNECTED) {
-			label = "● " + (svc.userName() != null ? svc.userName() : T.tr("menu.status.connected"));
+			label = "● " + Privacy.accountName(svc.userName());
 			color = Theme.ACCENT;
 		} else if (status == Status.LOGGING_IN) {
 			label = T.tr("menu.status.logging_in");
@@ -589,9 +589,10 @@ public class SpotifyScreen extends Screen {
 						Draw.roundedRect(g, x + 4, ry, w - 8, SIDE_ROW_H, 4, sel ? Theme.ELEVATED : 0xFF202020);
 						if (hover) g.requestCursor(CursorTypes.POINTING_HAND);
 					}
-					Identifier img = CoverCache.get(p.imageUrl(), 32);
+					String url = Privacy.playlistImage(p);
+					Identifier img = url == null ? null : CoverCache.get(url, 32); // null → neutrales Symbol
 					Draw.cover(g, font, img, x + 7, ry + 2, 14, 0);
-					g.text(font, Draw.ellipsize(font, p.name(), w - 34), x + 25, ry + 5, sel ? Theme.ACCENT : Theme.TEXT_DIM, false);
+					g.text(font, Draw.ellipsize(font, Privacy.playlistName(p, pls), w - 34), x + 25, ry + 5, sel ? Theme.ACCENT : Theme.TEXT_DIM, false);
 				}
 				ry += SIDE_ROW_H;
 			}
@@ -625,7 +626,7 @@ public class SpotifyScreen extends Screen {
 			case LYRICS -> T.tr("menu.nav.lyrics");
 			case LIKED -> T.tr("menu.nav.liked");
 			case SEARCH -> T.tr("menu.nav.search");
-			case PLAYLIST -> selectedPlaylist != null ? selectedPlaylist.name() : T.tr("menu.playlist");
+			case PLAYLIST -> selectedPlaylist != null ? Privacy.playlistName(selectedPlaylist, cachedPlaylists) : T.tr("menu.playlist");
 		};
 		if (view == View.SEARCH) {
 			searchBox.visible = true;
@@ -633,8 +634,9 @@ public class SpotifyScreen extends Screen {
 			searchBox.setWidth(w - 20);
 		} else {
 			g.text(font, Draw.ellipsize(font, title, w - 110), x + 10, hy + 2, Theme.TEXT, false);
-			String sub = view == View.PLAYLIST && selectedPlaylist != null && !selectedPlaylist.owner().isEmpty()
-					? T.tr("menu.by", selectedPlaylist.owner()) : (tracks.isEmpty() ? "" : T.tr("menu.songs", tracks.size() + (nextOffset >= 0 ? "+" : "")));
+			String owner = selectedPlaylist != null ? Privacy.playlistOwner(selectedPlaylist) : "";
+			String sub = view == View.PLAYLIST && !owner.isEmpty()
+					? T.tr("menu.by", owner) : (tracks.isEmpty() ? "" : T.tr("menu.songs", tracks.size() + (nextOffset >= 0 ? "+" : "")));
 			g.text(font, Draw.ellipsize(font, sub, w - 110), x + 10, hy + 13, Theme.TEXT_MUTED, false);
 			show(playAllBtn, x + w - 10 - 80, hy, 80, 18);
 		}
@@ -721,7 +723,7 @@ public class SpotifyScreen extends Screen {
 		if (p != null) {
 			g.text(font, Draw.ellipsize(font, p.title(), infoW), infoX, y + 12, Theme.TEXT, false);
 			g.text(font, Draw.ellipsize(font, p.artists(), infoW), infoX, y + 24, Theme.TEXT_DIM, false);
-			String dev = p.deviceName().isEmpty() ? "" : T.tr(api ? "player.on" : "player.via", p.deviceName());
+			String dev = Privacy.deviceLine(p, api);
 			g.text(font, Draw.ellipsize(font, dev, infoW), infoX, y + 36, Theme.TEXT_MUTED, false);
 		} else {
 			g.text(font, Draw.ellipsize(font, T.tr("player.nothing"), infoW), infoX, y + 18, Theme.TEXT_DIM, false);
