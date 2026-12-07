@@ -3,6 +3,8 @@ name: build
 on:
   push:
   pull_request:
+  # Manuell starten (Actions → build → Run workflow), z. B. nach einer Störung bei GitHub
+  workflow_dispatch:
 
 jobs:
   build:
