@@ -5,6 +5,10 @@ Premium) or any other media player, lets you control playback and displays **syn
 all in a clean, modern overlay. Client-side Fabric mod for **Minecraft 26.2 and 26.3**, works in
 **Lunar Client** (Fabric).
 
+https://github.com/user-attachments/assets/0a6df412-0dcc-4272-aae0-8eae43adca82
+
+**Join the community on Discord:** https://discord.gg/r8dnhtZxzk (support, ideas and updates)
+
 > Not affiliated with Spotify or Mojang. "Spotify" is a trademark of Spotify AB.
 > Lyrics are provided by [LRCLIB](https://lrclib.net) – thank you!
 
